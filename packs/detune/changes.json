@@ -1,0 +1,12 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "items": [
+        "Per-synth detune (-100 to +100 cents) toggled with the grey knob on Shift+T2.",
+        "Hold the grey knob for 0.5 s to reset to 0 cents; saved per synth slot and preset."
+      ]
+    }
+  ]
+}

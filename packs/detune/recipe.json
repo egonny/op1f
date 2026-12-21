@@ -1,0 +1,43 @@
+{
+  "about": "Per-synth cent detune (-100 to +100 cents) toggled with the grey knob on Shift+T2 (playmode) using the stock screen labels and saved per synth slot and preset via base level 7.",
+  "name": "detune",
+  "version": 1,
+  "interface": 1,
+  "build": "detune",
+  "sources": [
+    "detune.cpp",
+    "detune_card.s",
+    "detune_table.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 7,
+    "frame": "detune_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "detune_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "keeps",
+        "name": "detune",
+        "changed": "detune_changed",
+        "keys": [
+          {
+            "name": "detune_cents",
+            "files": [
+              "synth"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

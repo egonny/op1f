@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "id": "op1f-1.7.3-detune",
+  "device": "OP-1 Field",
+  "firmware_version": "1.7.3+0",
+  "cpu": "bf703",
+  "about": [
+    "Single 4-byte vtable word patch for the detune pack on OS 1.7.3+0: replaces the playmode screen's draw method so that toggling the grey knob swaps the stock 'bend range' / '<n> semitones' labels to 'detune' / '<n> cents' in the native vector font and color."
+  ],
+  "stock_sha256": "d134eb1ac7ad88e8370d988329cd5d7419f016005b1d269034f9cf7166fad0ec",
+  "stock_bytes": 2079016,
+  "module_base": "0x8d2e4234",
+  "reserved_bytes": 2097152,
+  "patches": [
+    {
+      "address": "0x848d3b6c",
+      "length": 4,
+      "sum": "0x0da342d9",
+      "group": "detune",
+      "name": "The draw method slot in the synth playmode screen's (screen 49) virtual function table."
+    }
+  ],
+  "image": [],
+  "tables": [
+    {
+      "file": "detune_table.s",
+      "part": "detune",
+      "symbol": "op1f_boot_table",
+      "entries": [
+        {
+          "address": "0x848d3b6c",
+          "form": "word",
+          "target": "detune_playmode_draw",
+          "does": "Draws the synth playmode screen normally, except when the grey knob is toggled to detune, where it updates the grey column's stock title and value labels to 'detune' and '<n> cents'."
+        }
+      ]
+    }
+  ]
+}
