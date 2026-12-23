@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pond: set the bulrushes</title>
+<!-- Sets the sixteen bulrushes of pond's page by hand and gives them as reeds.json, which make_tables.py reads.
+     Open it in a browser; it needs nothing else. The picture follows pond_scene.h but is not made by it. -->
+<style>
+  :root { color-scheme: dark; --pale: #e0e3d2; --dim: #8a8e90; --line: #2c2e2f; --blue: #4c86bd; --ochre: #b89058; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #161717; color: var(--pale); font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+  main { width: min(1010px, 100% - 32px); margin: 28px auto 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: var(--dim); max-width: 70ch; }
+  canvas { display: block; width: 100%; aspect-ratio: 480 / 224; background: #000; border-radius: 10px; touch-action: none; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: center; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 16px; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px 14px; margin: 0; min-width: 0; }
+  legend { padding: 0 6px; color: var(--dim); font-size: 13px; }
+  label.s { display: grid; grid-template-columns: 112px 1fr 40px; gap: 10px; align-items: center; margin-top: 8px; }
+  label.s output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  button { font: inherit; color: var(--pale); background: #252728; border: 1px solid #3a3d3e; border-radius: 8px; padding: 7px 13px; cursor: pointer; }
+  button:hover { background: #303334; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.go { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+  .grow { flex: 1; }
+  textarea { width: 100%; height: 96px; background: #0e0f0f; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, Menlo, monospace; resize: vertical; }
+</style>
+<main>
+  <h1>Set the bulrushes</h1>
+  <p>Drag a head up or down for its height. Drag a foot to move the whole bulrush. The sliders shape the wing under all of them and keep what you did by hand.</p>
+  <canvas id="c" width="1920" height="896" aria-label="The pond with sixteen bulrushes"></canvas>
+  <div class="row">
+    <button id="undo">Undo</button>
+    <span class="grow"></span>
+    <span style="color:var(--dim)">Start from</span>
+    <button data-from="now">Version 8</button>
+    <button data-from="wild">Version 7, wilder</button>
+    <button data-from="smooth">Version 6, strong S</button>
+  </div>
+  <div class="panels">
+    <fieldset>
+      <legend>The wing's curve</legend>
+      <label class="s">Left height<input type="range" id="left" min="80" max="164" step="1"><output></output></label>
+      <label class="s">Right height<input type="range" id="right" min="24" max="120" step="1"><output></output></label>
+      <label class="s">Strength of S<input type="range" id="steep" min="1" max="20" step="0.5"><output></output></label>
+      <label class="s">Where it bends<input type="range" id="bend" min="15" max="85" step="1"><output></output></label>
+      <label class="s">Randomness<input type="range" id="random" min="0" max="200" step="5"><output></output></label>
+    </fieldset>
+    <fieldset>
+      <legend>Only for looking, not saved</legend>
+      <label class="s">Tail<input type="range" id="tail" min="0" max="100" value="100"><output></output></label>
+      <label class="s">Felt<input type="range" id="felt" min="0" max="100" value="55"><output></output></label>
+      <div class="row" style="margin-bottom:0">
+        <label><input type="checkbox" id="guide" checked> Show the curve</label>
+        <label><input type="checkbox" id="names" checked> Show the names</label>
+      </div>
+    </fieldset>
+  </div>
+  <div class="row" style="margin-top:18px">
+    <button class="go" id="copy">Copy settings</button>
+    <span id="said" role="status" style="color:var(--dim)">Then paste them in the chat.</span>
+  </div>
+  <textarea id="out" readonly aria-label="The settings"></textarea>
+</main>
+<script>
+"use strict";
+const N = 16, WATER = 176, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const BESIDE = [0, 3, -3, 2, -2, 4, -1, -4, 3, 0, -4, 3, -2, 4, -3, 1], NEARER = [2, -7, 5, -3, 7, -6, 1, 6, -8, 3, -4, 7, -7, 2, 6, -2];
+const SHAPE = ["left", "right", "steep", "bend", "random"], LOOK = ["tail", "felt"];
+
+// A state: the curve, and for each bulrush its place, its foot and how far its tip is off the curve (`off`, times `random`).
+const curveOf = (s, i) => {
+  const sig = t => 1 / (1 + Math.exp((t - s.bend / 100) * s.steep)), t = i / (N - 1);
+  return s.right + (s.left - s.right) * (sig(t) - sig(1)) / (sig(0) - sig(1));
+};
+const room = (s, i) => [20, s.foot[i] - 8];                                    // the shortest and tallest that make_tables.py takes
+const tallOf = (s, i) => clamp(curveOf(s, i) + s.off[i] * s.random / 100 + s.foot[i] - WATER, ...room(s, i));
+
+function start(from) {
+  const s = { left: 144, right: 54, steep: 9, bend: 41, random: 100, x: BESIDE.map((b, i) => Math.round(98 + 17.6 * i + b)), foot: NEARER.map(v => WATER + v), off: Array(N).fill(0) };
+  let tall;
+  if (from === "smooth") {
+    Object.assign(s, { left: 152, right: 52, steep: 11, bend: 40 });
+    const more = [-2, 3, -3, 3, -4, 3, -2, -3, 4, -2, 3, -3, 3, -3, -2, 2];
+    tall = more.map((m, i) => curveOf(s, i) + m + NEARER[i]);
+  } else {
+    const more = from === "wild" ? [0, 9, -7, 6, -10, 8, -3, -9, 11, -4, 6, -8, 8, -5, -9, 3] : [0, 9, -7, 6, -10, 3, -1, -3, 4, -2, 2, -8, 8, -5, -9, 3];
+    tall = more.map((m, i) => curveOf(s, i) * (1 + m / 100));
+  }
+  s.off = tall.map((t, i) => t - (s.foot[i] - WATER) - curveOf(s, i));
+  return s;
+}
+
+let state = start("now"), past = [], hover = null, drag = null;
+try {
+  const kept = JSON.parse(localStorage.getItem("pond-reeds"));
+  if (kept && ["x", "foot", "off"].every(k => Array.isArray(kept[k]) && kept[k].length === N && kept[k].every(Number.isFinite)) && SHAPE.every(k => Number.isFinite(kept[k]))) state = kept;
+} catch (e) { /* nothing kept */ }
+
+const remember = () => { past.push(JSON.stringify(state)); if (past.length > 200) past.shift(); };
+const settings = () => `{\n  "x": [${state.x.join(", ")}],\n  "foot": [${state.foot.join(", ")}],\n  "tall": [${state.x.map((_, i) => +tallOf(state, i).toFixed(1)).join(", ")}]\n}\n`;
+
+// ---- the picture, in the unit's 480 by 224 pixels
+const g = $("c").getContext("2d");
+const tailPart = () => { const off = 100 - $("tail").value; return (122 - Math.floor(off * 7 / 64) - Math.floor(off * off * 21 / 4096)) / 122; };
+const shown = i => 6 + tallOf(state, i) * tailPart();
+const line = (pts, colour, width) => { g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = colour; g.lineWidth = width; g.stroke(); };
+const disc = (x, y, r, colour) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = colour; g.fill(); };
+
+function draw() {
+  g.setTransform(4, 0, 0, 4, 0, 0);
+  g.fillStyle = "#000"; g.fillRect(0, 0, 480, 224);
+  const felt = +$("felt").value, names = $("names").checked;
+  g.beginPath(); g.ellipse(176, 178, 60, 21.8, 0, 0, 7); g.strokeStyle = "#26405c"; g.lineWidth = 1.5; g.stroke();
+  for (const [x, y, r] of [[374, 193, 11], [398, 201, 15], [294, 201, 13], [254, 206, 25]]) {
+    g.beginPath(); g.moveTo(x, y); g.ellipse(x, y, r, r * .42, 0, .5, 6.1); g.closePath();
+    g.fillStyle = "#182620"; g.fill(); g.strokeStyle = "#5a826c"; g.lineWidth = 1.6; g.stroke();
+  }
+  let leaf = null;
+  const order = [...Array(N).keys()].sort((a, b) => (state.foot[a] >= WATER) - (state.foot[b] >= WATER) || a - b);
+  for (const i of order) {
+    const x = state.x[i], foot = state.foot[i], h = shown(i), side = i & 1 && i > 1 && i !== N - 1 ? -1 : 1, blade = [];
+    const out = side * (2.7 + 20 * (h + 27) / 256), fall = .087 * 2;
+    for (let k = 0; k <= 5; ++k) { const t = k / 5; blade.push([x + side + out * t * t, foot - h * .75 * (t - fall * t * t * t)]); }
+    line(blade, i === N - 1 ? "#a8adab" : "#4c5456", 1.6);
+    if (i === N - 1) leaf = blade[5];
+    line([[x, foot + 3], [x, foot + 3 + h / 4]], "rgba(88,70,46,.45)", 2);
+    const spike = Math.min(3 + h / 16, h / 4), head = Math.min(7.8 + h * .18 + felt * 6 / 256, h * 5 / 8), top = foot - h + spike;
+    line([[x, foot], [x, top + head - 2]], "#b89058", 2);
+    line([[x, top + 1], [x, foot - h]], "#b89058", 1.5);
+    const w = (300 + felt * 11) * (200 + h / 2) / 65536;
+    g.beginPath(); g.roundRect(x - w, top, 2 * w, head, w); g.fillStyle = "#a82c22"; g.fill();
+    if (w > 1.2) { g.beginPath(); g.roundRect(x - w * .62, top + w * .5, w * .5, head - w, w * .25); g.fillStyle = "#e63e2c"; g.fill(); }
+    if (felt > 50) { g.beginPath(); g.roundRect(x - w - 1, top - .5, 2 * w + 2, head + 1, w + 1); g.strokeStyle = `rgba(230,62,44,${(felt - 46) / 130})`; g.lineWidth = 1; g.stroke(); }
+  }
+  if (names) {
+    g.font = "15px ui-monospace, Menlo, monospace"; g.textBaseline = "middle";
+    const top = state.foot[0] - shown(0), mid = (top + state.foot[0]) / 2;
+    line([[72, top], [72, state.foot[0]]], "#b89058", 2); disc(72, top, 3.2, "#b89058"); disc(72, state.foot[0], 3.2, "#b89058");
+    g.fillStyle = "#b89058"; g.fillText("TAIL", 26, mid);
+    line([[74, 213], [133, 213], [133, 193]], "#4c86bd", 2); disc(133, 193, 3.2, "#4c86bd"); g.fillStyle = "#4c86bd"; g.fillText("BODY", 26, 213);
+    const fx = state.x[10], fy = state.foot[10] - shown(10);
+    line([[fx, fy - 6], [fx, fy - 23], [fx + 11, fy - 23]], "#e63e2c", 2); g.fillStyle = "#e63e2c"; g.fillText("FELT", fx + 16, fy - 23);
+    disc(leaf[0], leaf[1], 3.2, "#a8adab"); line([[leaf[0] + 6, leaf[1]], [404, leaf[1]]], "#a8adab", 2); g.fillStyle = "#a8adab"; g.fillText("DRIFT", 410, leaf[1]);
+  }
+  if ($("guide").checked) {
+    g.setLineDash([4, 4]);
+    line([...Array(N).keys()].map(i => [98 + 17.6 * i, WATER - 6 - curveOf(state, i) * tailPart()]), "rgba(224,227,210,.6)", 1);
+    g.setLineDash([]);
+  }
+  const at = drag || hover;
+  if (at) {
+    const x = state.x[at.i], y = at.foot ? state.foot[at.i] : state.foot[at.i] - shown(at.i);
+    g.beginPath(); g.arc(x, y, 6, 0, 7); g.strokeStyle = "#e0e3d2"; g.lineWidth = 1.2; g.stroke();
+  }
+}
+
+function show() {
+  for (const k of SHAPE) $(k).value = state[k];
+  for (const k of [...SHAPE, ...LOOK]) $(k).nextElementSibling.value = $(k).value + (k === "random" || k === "bend" ? "%" : "");
+  $("undo").disabled = !past.length;
+  $("out").value = settings();
+  try { localStorage.setItem("pond-reeds", JSON.stringify(state)); } catch (e) { /* private window */ }
+  draw();
+}
+
+// ---- dragging
+const place = e => { const r = $("c").getBoundingClientRect(); return [(e.clientX - r.left) * 480 / r.width, (e.clientY - r.top) * 224 / r.height]; };
+function under([px, py]) {                                                      // the nearest foot, or the nearest bulrush by its upper part
+  let best = null, least = 1e9;
+  for (let i = 0; i < N; ++i) {
+    const dx = Math.abs(px - state.x[i]), foot = state.foot[i], tip = foot - shown(i);
+    const toFoot = Math.hypot(dx, py - foot), toHead = Math.hypot(dx, py < tip ? tip - py : Math.max(0, py - tip - shown(i) * .6));
+    if (toFoot < 11 && toFoot < least) { least = toFoot; best = { i, foot: true }; }
+    if (toHead < 11 && toHead < least) { least = toHead; best = { i, foot: false }; }
+  }
+  return best;
+}
+$("c").addEventListener("pointerdown", e => {
+  const p = place(e), hit = under(p);
+  if (!hit) return;
+  remember();
+  if (state.random !== 100) { state.off = state.off.map(v => v * state.random / 100); state.random = 100; }     // what is seen is what is moved
+  const i = hit.i;
+  state.off[i] = tallOf(state, i) - (state.foot[i] - WATER) - curveOf(state, i);
+  drag = { ...hit, dx: state.x[i] - p[0], dy: (hit.foot ? state.foot[i] : state.foot[i] - shown(i)) - p[1] };
+  $("c").setPointerCapture(e.pointerId);
+  show();
+});
+$("c").addEventListener("pointermove", e => {
+  const p = place(e);
+  if (!drag) { hover = under(p); $("c").style.cursor = hover ? (hover.foot ? "move" : "ns-resize") : "default"; draw(); return; }
+  const i = drag.i, y = p[1] + drag.dy;
+  if (drag.foot) { state.x[i] = Math.round(clamp(p[0] + drag.dx, 80, 378)); state.foot[i] = Math.round(clamp(y, 160, 192)); }
+  else {
+    const tall = clamp((state.foot[i] - y - 6) / tailPart(), ...room(state, i));
+    state.off[i] = tall - (state.foot[i] - WATER) - curveOf(state, i);
+  }
+  show();
+});
+for (const kind of ["pointerup", "pointercancel"]) $("c").addEventListener(kind, () => { drag = null; draw(); });
+$("c").addEventListener("pointerleave", () => { if (!drag) { hover = null; draw(); } });
+
+// ---- the rest
+let turning = null;
+for (const k of SHAPE) {
+  $(k).addEventListener("input", () => { if (turning !== k) { remember(); turning = k; } state[k] = +$(k).value; show(); });
+  $(k).addEventListener("change", () => { turning = null; });
+}
+for (const k of LOOK) $(k).addEventListener("input", show);
+for (const k of ["guide", "names"]) $(k).addEventListener("change", draw);
+const undo = () => { if (past.length) { state = JSON.parse(past.pop()); show(); } };
+$("undo").addEventListener("click", undo);
+addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); } });
+for (const b of document.querySelectorAll("[data-from]")) b.addEventListener("click", () => { remember(); state = start(b.dataset.from); show(); });
+$("copy").addEventListener("click", async () => {
+  let done = false;
+  try { await navigator.clipboard.writeText(settings()); done = true; } catch (e) { $("out").select(); done = document.execCommand("copy"); }
+  $("said").textContent = done ? "Copied. Paste them in the chat." : "Could not copy: select the text below and copy it.";
+});
+show();
+</script>
+</html>

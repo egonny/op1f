@@ -1,0 +1,77 @@
+{
+  "about": "A felt piano, and the pond that moves as it plays: an engine of levels 9 and 10. Four values: body (small mono feel to big stereo feel), tail (how long a note lasts), drift (a second string and the keys themselves out of tune) and felt (from hard hits to muted hits). Its 8-bit M/S recordings (~4.2 MB in memory, ~2.8 MB squeezed in the pack) unpack in place when a synth sound uses pond and are freed after.",
+  "name": "pond",
+  "version": 1,
+  "interface": 1,
+  "build": "pond",
+  "sources": [
+    "pond.cpp",
+    "pond_card.s",
+    "pond_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 10,
+    "frame": "pond_frame",
+    "pick": null,
+    "pictures": true,
+    "input": null,
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "pond",
+        "stereo": true,
+        "cycles": 32000,
+        "voice_bytes": 2880,
+        "voice_align": 32,
+        "render": "pond_render",
+        "reset": "pond_reset",
+        "shown": "pond_shown",
+        "params": [
+          {
+            "name": "body",
+            "low": 0,
+            "high": 100,
+            "start": 40
+          },
+          {
+            "name": "tail",
+            "low": 0,
+            "high": 100,
+            "start": 70
+          },
+          {
+            "name": "drift",
+            "low": 0,
+            "high": 100,
+            "start": 20
+          },
+          {
+            "name": "felt",
+            "low": 0,
+            "high": 100,
+            "start": 55
+          }
+        ],
+        "sounds": [
+          {
+            "name": "pond piano",
+            "file": "sounds/pond piano.json"
+          },
+          {
+            "name": "still pond",
+            "file": "sounds/still pond.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

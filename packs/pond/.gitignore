@@ -1,0 +1,21 @@
+# Build outputs and generated sample bank / caches
+build/
+out/
+pond.bin
+.salamander/
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# On-the-fly generated Gold / audition WAVs and compiled local test helpers
+test/gold/
+test/hear
+test/keys
+test/see
+test/unit
+test/unpack
+*.wav
+*.so
+*.dylib

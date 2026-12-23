@@ -1,0 +1,13 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-23",
+      "items": [
+        "Initial release: an acoustic grand and felt piano with four knobs (body, tail, drift, felt) and an animated pond display.",
+        "Single-layer 8-bit Mid/Side LPC Salamander C5 sample bank with concert stretch tuning, long unlooped 12 kHz tails, and table-free Adaptive Golomb-Rice compression (2.87 MB pack, 4.19 MB RAM).",
+        "Continuous TPT/ZDF 2/4-pole Butterworth felt (hard grand hammer at 0 to deeply muted felt at 100), pure-mono to wide stereo 2x2 Householder FDN body, and clean additive exponential tail damping."
+      ]
+    }
+  ]
+}
