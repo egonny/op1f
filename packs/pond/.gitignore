@@ -3,6 +3,7 @@ build/
 out/
 pond.bin
 .salamander/
+.accurate-salamander/
 
 # Python & OS clutter
 __pycache__/

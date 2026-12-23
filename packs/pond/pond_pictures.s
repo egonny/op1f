@@ -9,7 +9,7 @@
 .global op1f_art_pond
 .type op1f_art_pond, STT_OBJECT
 op1f_art_pond:
-    .long 0x31545241, 3, 2830524, 1
+    .long 0x31545241, 4, 4042120, 1
     .ascii "pond"
     .fill 12, 1, 0
 .global op1f_art_pond_path
@@ -18,11 +18,14 @@ op1f_art_pond_path:
     .fill 48, 1, 0
     .ascii "pond.1.bin"
     .fill 14, 1, 0
-    .long 0, 1048576, 0xbbf70c52    /* build/pond.1.bin */
+    .long 0, 1048576, 0x46f0695a    /* build/pond.1.bin */
     .ascii "pond.2.bin"
     .fill 14, 1, 0
-    .long 1048576, 1048576, 0xffc046a0    /* build/pond.2.bin */
+    .long 1048576, 1048576, 0x1c5f4396    /* build/pond.2.bin */
     .ascii "pond.3.bin"
     .fill 14, 1, 0
-    .long 2097152, 733372, 0xb5a3d77b    /* build/pond.3.bin */
+    .long 2097152, 1048576, 0x976c6dce    /* build/pond.3.bin */
+    .ascii "pond.4.bin"
+    .fill 14, 1, 0
+    .long 3145728, 896392, 0x2a233ec6    /* build/pond.4.bin */
 .size op1f_art_pond, .-op1f_art_pond

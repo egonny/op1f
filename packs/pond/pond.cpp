@@ -5,9 +5,9 @@
 // calls), memory (op1f_memory_request), voices, envelope, velocity, glide, LFOs and saving (the unit), and the blank page
 // it paints on (op1f_page_stand_in).
 //
-// The recordings (PND6, ~4.2 MB in memory, ~2.8 MB squeezed in the pack's own file) are read into one memory block when a
-// synth sound uses pond and unpacked in place before playing, so there is no flash I/O or background unpacking while notes
-// sound. Memory is given back ten seconds after the last synth sound stops using pond.
+// The recordings (PND7, ~14.6 MiB of 44.1 kHz 16-bit PCM in memory, ~3.85 MiB squeezed in the pack's own file) are read into
+// one memory block when a synth sound uses pond and unpacked in place before playing, so there is no flash I/O or background
+// unpacking while notes sound. Memory is given back ten seconds after the last synth sound stops using pond.
 
 #include "build_r6e_card.h"
 #include "pond_scene.h"
@@ -19,7 +19,7 @@ extern "C" const Op1fCard op1f_card_pond OP1F_NAMED("op1f_card_pond");
 extern "C" int op1f_extra_engine_twice(const Op1fCard* card, const char* name) OP1F_NAMED("op1f_extra_engine_twice") __attribute__((weak));
 
 enum { ENGINE_ASK = 0, VOICE_BYTES = 2880, VOICES = 6, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52 };
-enum { PIECE = 128 << 10, BLOCKS_A_FRAME = 180, KEEP_MS = 10000, AGAIN_MS = 3000, RISE_MS = 900 };
+enum { PIECE = 128 << 10, BLOCKS_A_FRAME = 200, KEEP_MS = 10000, AGAIN_MS = 3000, RISE_MS = 900 };
 static const char LOG_FILE[] = "../src/main/pond.cpp";
 
 // ---------------------------------------------------------------- what the frame function and `render` share: single words

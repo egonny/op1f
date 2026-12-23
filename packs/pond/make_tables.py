@@ -36,12 +36,12 @@ def main():
     table("short", "CUBIC", cubic(), "Four weights (Catmull and Rom) at 512 places between two samples, Q11.")
     table("unsigned short", "OPEN", [min(32767, 32768 * (1 - math.exp(-2 * math.pi * 200 * 2 ** (i / 8) / 24000))) for i in range(65)],
           "A one-pole low-pass at 24 kHz: 200 Hz and up, eight a octave, Q15.")
-    svf_g = [math.tan(math.pi * min(10000.0, 120.0 * 2 ** (i / 8)) / 24000.0) for i in range(53)]
+    svf_g = [math.tan(math.pi * min(18000.0, 120.0 * 2 ** (i / 8)) / 44100.0) for i in range(60)]
     svf_a1 = [1.0 / (1.0 + g * (g + math.sqrt(2.0))) for g in svf_g]
     svf_a2 = [g * a1 for g, a1 in zip(svf_g, svf_a1)]
-    table("unsigned short", "SVF_A1", [min(32767, 32768 * v) for v in svf_a1], "TPT Butterworth 2-pole SVF a1 at 24 kHz: 120 Hz..10 kHz, eight an octave, Q15.")
-    table("unsigned short", "SVF_A2", [min(32767, 32768 * v) for v in svf_a2], "TPT Butterworth 2-pole SVF a2 at 24 kHz: 120 Hz..10 kHz, eight an octave, Q15.")
-    table("unsigned short", "SVF_G",  [min(32767, 8192 * g)  for g in svf_g],  "TPT Butterworth 2-pole SVF g at 24 kHz: 120 Hz..10 kHz, eight an octave, Q13.")
+    table("unsigned short", "SVF_A1", [min(32767, 32768 * v) for v in svf_a1], "TPT Butterworth 2-pole SVF a1 at 44.1 kHz: 120 Hz..18 kHz, eight an octave, Q15.")
+    table("unsigned short", "SVF_A2", [min(32767, 32768 * v) for v in svf_a2], "TPT Butterworth 2-pole SVF a2 at 44.1 kHz: 120 Hz..18 kHz, eight an octave, Q15.")
+    table("unsigned short", "SVF_G",  [min(32767, 8192 * g)  for g in svf_g],  "TPT Butterworth 2-pole SVF g at 44.1 kHz: 120 Hz..18 kHz, eight an octave, Q13.")
     # the picture: sixteen bulrushes, set by hand
     n, step = 16, 0.004
     reeds = {

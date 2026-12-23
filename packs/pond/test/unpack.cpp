@@ -1,4 +1,4 @@
-// Unpacks the squeezed PNDZ v6 recordings as the unit does, and holds them bit-for-bit against pond.bin.
+// Unpacks the squeezed PNDZ v7 recordings as the unit does, and holds them bit-for-bit against pond.bin.
 //   unpack <squeezed.bin> <pond.bin>
 #include <cstdio>
 #include <cstdlib>

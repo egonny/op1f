@@ -1,5 +1,5 @@
 {
-  "about": "A felt piano, and the pond that moves as it plays: an engine of levels 9 and 10. Four values: body (small mono feel to big stereo feel), tail (how long a note lasts), drift (a second string and the keys themselves out of tune) and felt (from hard hits to muted hits). Its 8-bit M/S recordings (~4.2 MB in memory, ~2.8 MB squeezed in the pack) unpack in place when a synth sound uses pond and are freed after.",
+  "about": "An Accurate-Salamander V6.3 2-velocity-layer grand & felt piano, and the pond that moves as it plays: an engine of levels 9 and 10. Four values: body (mono to natural wide stereo & warm soundboard), tail (sustain & damper), drift (subtle unison character) and felt (wide-open concert grand to muted felt). Its 60 phase-aligned 44.1 kHz M/S recordings (~15.6 MiB in memory, ~3.85 MiB squeezed in the pack) unpack in place when a synth sound uses pond and are freed after.",
   "name": "pond",
   "version": 1,
   "interface": 1,
@@ -36,25 +36,25 @@
             "name": "body",
             "low": 0,
             "high": 100,
-            "start": 40
+            "start": 50
           },
           {
             "name": "tail",
             "low": 0,
             "high": 100,
-            "start": 70
+            "start": 88
           },
           {
             "name": "drift",
             "low": 0,
             "high": 100,
-            "start": 20
+            "start": 0
           },
           {
             "name": "felt",
             "low": 0,
             "high": 100,
-            "start": 55
+            "start": 10
           }
         ],
         "sounds": [

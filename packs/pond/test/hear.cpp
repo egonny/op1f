@@ -14,8 +14,12 @@ int main(int argc, char** argv) {
     if (argc < 4) return 2;
     FILE* f = fopen(argv[1], "rb");
     if (!f) return 1;
-    std::vector<unsigned> bank(2 << 20);
-    size_t bytes = fread(bank.data(), 1, bank.size() * 4, f);
+    fseek(f, 0, SEEK_END);
+    long fsz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (fsz <= 0 || (fsz & 3)) { fclose(f); return 1; }
+    std::vector<unsigned> bank((size_t)fsz / 4);
+    size_t bytes = fread(bank.data(), 1, (size_t)fsz, f);
     fclose(f);
     if (!pond::bank_good(bank.data(), (unsigned)bytes)) { fprintf(stderr, "not a bank\n"); return 1; }
     const pond::Bank held = {bank.data()};
@@ -68,7 +72,11 @@ int main(int argc, char** argv) {
             }
             if (plays[i].level < 0.0005) plays[i].note = -1;
         }
-        for (int k = 0; k < 256; k += 4) for (int e = 0; e < 2; ++e) wav.push_back((short)(32767 * tanh((sum[k + e] + sum[k + 2 + e]) / 2)));
+        for (int k = 0; k < 256; k += 4) for (int e = 0; e < 2; ++e) {
+            double v = (sum[k + e] + sum[k + 2 + e]) * 0.36;
+            if (v > 0.999) v = 0.999; else if (v < -0.999) v = -0.999;
+            wav.push_back((short)(32767.0 * v));
+        }
     }
     unsigned data = (unsigned)wav.size() * 2, head[11] = {0x46464952, data + 36, 0x45564157, 0x20746d66, 16, 0x00020001, 44100, 176400, 0x00100004, 0x61746164, data};
     f = fopen(argv[3], "wb");

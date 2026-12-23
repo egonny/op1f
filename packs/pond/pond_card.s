@@ -59,22 +59,22 @@ op1f_card_pond_ask_0:
     .fill 12, 1, 0
     .long 0
     .long 100
-    .long 40
+    .long 50
     .ascii "tail"
     .fill 12, 1, 0
     .long 0
     .long 100
-    .long 70
+    .long 88
     .ascii "drift"
     .fill 11, 1, 0
     .long 0
     .long 100
-    .long 20
+    .long 0
     .ascii "felt"
     .fill 12, 1, 0
     .long 0
     .long 100
-    .long 55
+    .long 10
     .fill 112, 1, 0
     .long 2
     .long op1f_card_pond_ask_0_sounds
@@ -85,7 +85,7 @@ op1f_card_pond_ask_0_sounds:
     .ascii "pond piano"
     .fill 14, 1, 0
     .long op1f_card_pond_ask_0_sound_0
-    .long 396
+    .long 392
     .ascii "still pond"
     .fill 14, 1, 0
     .long op1f_card_pond_ask_0_sound_1
@@ -96,9 +96,9 @@ op1f_card_pond_ask_0_sounds:
 op1f_card_pond_ask_0_sound_0:
     .ascii "{\042op1f_engine\042: \042pond\042, \042adsr\042: [64, 16320, 32767, 12600, 4000, 4800, 6144, 3276"
     .ascii "7], \042fx_active\042: false, \042fx_params\042: [12000, 9000, 16000, 9000, 0, 0, 0, 0], \042fx"
-    .ascii "_type\042: \042spring\042, \042knobs\042: [13107, 22937, 6553, 18022, 0, 0, 0, 0], \042lfo_active\042"
-    .ascii ": false, \042lfo_params\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value"
-    .ascii "\042, \042name\042: \042pond piano\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "_type\042: \042spring\042, \042knobs\042: [16384, 28835, 0, 3277, 0, 0, 0, 0], \042lfo_active\042: fa"
+    .ascii "lse, \042lfo_params\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042"
+    .ascii "name\042: \042pond piano\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_pond_ask_0_sound_0, .-op1f_card_pond_ask_0_sound_0
 .global op1f_card_pond_ask_0_sound_1
 .type op1f_card_pond_ask_0_sound_1, STT_OBJECT

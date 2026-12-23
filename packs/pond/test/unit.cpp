@@ -20,7 +20,7 @@ static void put(const char* text) { int n = 0; while (text[n]) ++n; ask(0x701, 1
 #else
 #include <cstdio>
 #include <cstdlib>
-static u32 bank_file[2 << 20];
+static u32 bank_file[4 << 20];
 static u32 cycles() { return 0; }
 static void put(const char* text) { fputs(text, stdout); }
 #endif

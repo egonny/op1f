@@ -9,7 +9,7 @@
 static unsigned step_of(double key) { return (unsigned)(440 * pow(2, (key - 69) / 12) * 4294967296.0 / 88200); }
 
 int main(int, char** argv) {
-    std::vector<unsigned> bank(2 << 20);
+    std::vector<unsigned> bank(4 << 20);
     FILE* f = fopen(argv[1], "rb");
     if (!f || !fread(bank.data(), 1, bank.size() * 4, f)) return 1;
     const pond::Bank held = {bank.data()};

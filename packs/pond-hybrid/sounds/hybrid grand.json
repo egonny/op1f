@@ -1,0 +1,15 @@
+{
+  "adsr": [64, 16320, 32767, 14000, 4000, 4800, 6144, 32767],
+  "fx_active": false,
+  "fx_params": [12000, 9000, 16000, 9000, 0, 0, 0, 0],
+  "fx_type": "spring",
+  "knobs": [16384, 24576, 16384, 3277, 0, 0, 0, 0],
+  "lfo_active": false,
+  "lfo_params": [9280, 32606, 1296, 9200, 0, 0, 0, 0],
+  "lfo_type": "value",
+  "name": "hybrid grand",
+  "octave": 0,
+  "op1f_engine": "pond-hybrid",
+  "synth_version": 3,
+  "type": "dsynth"
+}

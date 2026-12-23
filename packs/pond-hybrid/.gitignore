@@ -1,0 +1,21 @@
+# Build outputs and generated sample bank / caches
+build/
+out/
+pond_hybrid.bin
+.salamander/
+.accurate-salamander/
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local test binaries and audition WAVs
+test/hear
+test/keys
+test/see
+test/unit
+test/unpack
+*.wav
+*.so
+*.dylib

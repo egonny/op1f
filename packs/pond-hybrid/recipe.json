@@ -1,0 +1,77 @@
+{
+  "about": "A hybrid physical-modeling & Accurate-Salamander V6.3 grand piano: adaptive 15-bit real attacks handed off seamlessly into period-seeded stereo dispersive waveguides + 5 in-place Bank-Valimaki unison bloom resonators + bass soundboard sub-mode (~5.1 MiB RAM, ~1.9 MiB squeezed, zero loops). Four values: body (mono to wide stereo & soundboard bloom), tail (physical waveguide sustain & wool damper), drift (unison bloom depth), felt (concert grand to warm felt).",
+  "name": "pond-hybrid",
+  "version": 1,
+  "interface": 1,
+  "build": "pond-hybrid",
+  "sources": [
+    "pond_hybrid.cpp",
+    "pond_hybrid_card.s",
+    "pond_hybrid_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 10,
+    "frame": "pond_hybrid_frame",
+    "pick": null,
+    "pictures": true,
+    "input": null,
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "pond-hybrid",
+        "stereo": true,
+        "cycles": 32000,
+        "voice_bytes": 18432,
+        "voice_align": 32,
+        "render": "pond_hybrid_render",
+        "reset": "pond_hybrid_reset",
+        "shown": "pond_hybrid_shown",
+        "params": [
+          {
+            "name": "body",
+            "low": 0,
+            "high": 100,
+            "start": 50
+          },
+          {
+            "name": "tail",
+            "low": 0,
+            "high": 100,
+            "start": 75
+          },
+          {
+            "name": "drift",
+            "low": 0,
+            "high": 100,
+            "start": 50
+          },
+          {
+            "name": "felt",
+            "low": 0,
+            "high": 100,
+            "start": 10
+          }
+        ],
+        "sounds": [
+          {
+            "name": "hybrid grand",
+            "file": "sounds/hybrid grand.json"
+          },
+          {
+            "name": "hybrid felt",
+            "file": "sounds/hybrid felt.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
