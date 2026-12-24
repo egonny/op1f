@@ -59,7 +59,9 @@ struct ChannelWG {
 };
 
 struct Voice {
-    u32 mark, sounding, zone, layer_idx, semi_idx, age;
+    u32 mark, sounding, zone, layer_idx, semi_idx, age, note_age;
+    u32 locked_step;
+    int pd_q16;
     int strike, level_q12;
     const short* pcm;
     u32 pcm_frames, atk_pos, atk_frac;
@@ -131,6 +133,25 @@ static u32 zone_of(const Bank& bank, u32 step) {
         else last = middle;
     }
     return z;
+}
+
+// Exact 44.1 kHz period floor(2^47 / step) in Q16, clamped to [2<<16, 2040<<16], zero division calls!
+static inline u32 period_q16(u32 step) {
+    if (step <= 1052950u) return 2040u << 16;          // <= 21.6 Hz -> max delay 2040 samples
+    if (step >= 1073741824u) return 2u << 16;         // >= 22050 Hz -> min delay 2 samples
+    int sh = 0;
+    u32 d = step;
+    while (d < 0x40000000u) { d <<= 1; ++sh; }        // d = step * 2^sh in [2^30, 2^31)
+    u32 rem = 0x40000000u, q = 0;
+    int bits = 18 + sh;
+    for (int i = 0; i < bits; ++i) {
+        q <<= 1;
+        if (rem >= d) { rem -= d; q |= 1u; }
+        rem <<= 1;
+    }
+    if (q < (2u << 16)) return 2u << 16;
+    if (q > (2040u << 16)) return 2040u << 16;
+    return q;
 }
 
 static int note_of(u32 step) {
@@ -411,7 +432,7 @@ static __attribute__((noinline)) void bloom_osc_chan(int* buf, u32 count, int ep
 
 // Add 5 Bank-Valimaki unison bloom resonators + 1 bass soundboard sub-mode via zero-spill Magic Circle.
 static __attribute__((noinline)) void add_bloom(
-    Voice* v, int* wgl, int* wgr, u32 count, int bloom_g_q15, int body_sub_g_q15
+    Voice* v, int* wgl, int* wgr, u32 count, int bloom_g_q15, int body_sub_g_q15, u32 eps_scale_q12
 ) {
     u32 M = v->n_bloom;
     if (M == 0u) return;
@@ -419,7 +440,7 @@ static __attribute__((noinline)) void add_bloom(
         int g = (M == 6u && m == 5u) ? body_sub_g_q15 : bloom_g_q15;
         if (g <= 0) continue;
         if (v->released) v->b_cur_r[m] = (u32)((int)v->b_cur_r[m] + (((int)v->b_rd64[m] - (int)v->b_cur_r[m]) >> 2));
-        int eps = (int)v->b_eps[m];
+        int eps = (eps_scale_q12 == 4096u) ? (int)v->b_eps[m] : held((int)((v->b_eps[m] * eps_scale_q12) >> 12), 1, 28000);
         int r = (int)v->b_cur_r[m];
         bloom_osc_chan(wgl, count, eps, g, r, v->bxL[m], v->byL[m]);
         bloom_osc_chan(wgr, count, eps, g, r, v->bxR[m], v->byR[m]);
@@ -503,10 +524,12 @@ static void forget(Voice* v) {
     v->mark = mark;
 }
 
-static void start_voice(Voice* v, const Bank& bank, u32 step, int velocity) {
+static void start_voice(Voice* v, const Bank& bank, u32 step, int velocity, u32 skip_frames) {
+    static const u32 INV_SEMI_Q31[3] = { 2275179679u, 2147483648u, 2026955213u };
     u32 bz = base_zones_of(bank);
     u32 z = zone_of(bank, step);
     v->zone = z;
+    v->locked_step = step;
     v->strike = velocity >> 16;
     v->layer_idx = (v->strike >= VEL_SPLIT) ? 1u : 0u;
     u32 full_z = z + (v->layer_idx ? bz : 0u);
@@ -522,11 +545,14 @@ static void start_voice(Voice* v, const Bank& bank, u32 step, int velocity) {
     v->pcm = (const short*)((const u8*)bank.data + zw[2]) + 2;
     v->pcm_frames = zw[3];
     v->level_q12 = (int)zw[6];
-    v->atk_pos = v->atk_frac = 0;
+    v->atk_pos = skip_frames < zw[3] ? skip_frames : 0u;
+    v->atk_frac = 0;
     v->sample_n = 0;
 
     const SemiParam& sp = zm->semi[si];
     v->D_q16 = sp.D_q16;
+    u32 T_nom_q16 = times_high(zw[1], INV_SEMI_Q31[si]);
+    v->pd_q16 = (int)T_nom_q16 - (int)sp.D_q16;
     v->ap_a_q15 = zm->ap_a_q15;
     v->loop_b_q15 = zm->loop_b_q15;
     v->damp_b_q15 = zm->damp_b_q15;
@@ -540,7 +566,7 @@ static void start_voice(Voice* v, const Bank& bank, u32 step, int velocity) {
     v->xfade_pos = 0;
     v->xfade_step = sp.xfade_step_q16;
 
-    // Every note's seed_end >= 8,000 samples (> 5x max delay 1,604), so dl is 100% overwritten before seed_end!
+    // Every note's seed_end >= 7,700 samples (> 3.7x DL_MAX = 2048), so dl is 100% overwritten before seed_end!
     v->wg_wp = 0;
     for (u32 c = 0; c < 2u; ++c) {
         for (u32 a = 0; a < (u32)N_AP; ++a) { v->ch[c].ap_x[a] = 0; v->ch[c].ap_y[a] = 0; }
@@ -577,17 +603,94 @@ static void render(Voice* v, const Bank& bank, const int* values, u32 step, int 
     int body = held(values[BODY], 0, 100), tail = held(values[TAIL], 0, 100), drift = held(values[DRIFT], 0, 100), felt = held(values[FELT], 0, 100);
     if (begins) {
         if (v->sounding) { v->steal_l = v->prev_out_l; v->steal_r = v->prev_out_r; }
-        start_voice(v, bank, step, velocity);
+        v->note_age = 0;
+        v->released = 0;
+        if (step != 0u) {
+            start_voice(v, bank, step, velocity, 0u);
+        } else {
+            v->sounding = 1;
+            v->locked_step = 0u;
+            v->age = 0;
+            if (ends) v->released = 1;
+            for (u32 k = 0; k < 256u; ++k) out[k] = 0;
+            return;
+        }
     }
     if (!v->sounding) {
         for (u32 k = 0; k < 256u; ++k) out[k] = 0;
         return;
     }
     if (ends) v->released = 1;
+    if (step == 0u) {
+        for (u32 k = 0; k < 256u; ++k) out[k] = 0;
+        return;
+    }
+    ++v->note_age;
+
+    // OP-1 Field delivers OP1F_VOICE_BEGINS 1..6 blocks BEFORE RD32(PITCH)/RD32(VELOCITY) settle to the new key,
+    // and can also glide pitch across zones via portamento. Re-lock zone/waveguide/bloom whenever pitch settles or glides!
+    if (v->locked_step == 0u) {
+        u8 was_rel = v->released;
+        u32 na = v->note_age;
+        start_voice(v, bank, step, velocity, 0u);
+        v->released = was_rel;
+        v->note_age = na;
+    } else {
+        u32 diff = step > v->locked_step ? (step - v->locked_step) : (v->locked_step - step);
+        if (v->note_age <= 12u) {
+            int new_strike = velocity > 0 ? (velocity >> 16) : v->strike;
+            u32 new_layer = (new_strike >= VEL_SPLIT) ? 1u : 0u;
+            if (diff > (v->locked_step >> 7) || (v->note_age <= 6u && new_layer != v->layer_idx)) {
+                v->steal_l = v->prev_out_l;
+                v->steal_r = v->prev_out_r;
+                u8 was_rel = v->released;
+                u32 na = v->note_age;
+                start_voice(v, bank, step, velocity > 0 ? velocity : (v->strike << 16), 0u);
+                v->released = was_rel;
+                v->note_age = na;
+            }
+        } else if (v->sample_n < v->seed_end && diff > (v->locked_step >> 6)) {
+            u32 z_now = zone_of(bank, step);
+            int note_now = held(note_of(step), 21, 108);
+            int z_key = (int)zone_words(bank, z_now)[0];
+            u32 si_now = (u32)(held(note_now - z_key, -1, 1) + 1);
+            if (z_now != v->zone) {
+                v->steal_l = v->prev_out_l;
+                v->steal_r = v->prev_out_r;
+                u8 was_rel = v->released;
+                u32 na = v->note_age;
+                u32 skip = na > 20u ? 192u : 0u;
+                start_voice(v, bank, step, velocity > 0 ? velocity : (v->strike << 16), skip);
+                v->released = was_rel;
+                v->note_age = na;
+            } else if (si_now != v->semi_idx) {
+                static const u32 INV_SEMI_Q31[3] = { 2275179679u, 2147483648u, 2026955213u };
+                const HybridZoneMeta* zm = meta_of(bank, z_now);
+                const SemiParam& sp = zm->semi[si_now];
+                v->semi_idx = si_now;
+                v->locked_step = step;
+                v->D_q16 = sp.D_q16;
+                u32 T_nom_q16 = times_high(zone_words(bank, z_now)[1], INV_SEMI_Q31[si_now]);
+                v->pd_q16 = (int)T_nom_q16 - (int)sp.D_q16;
+                v->loss_fast_q24 = sp.loss_fast_q24;
+                v->loss_slow_q24 = sp.loss_slow_q24;
+                v->loss_damp_q24 = sp.loss_damp_q24;
+                v->seed_end = sp.seed_s;
+                v->n_atk = sp.n_atk_s;
+                v->xfade_step = sp.xfade_step_q16;
+                for (u32 m = 0; m < v->n_bloom; ++m) {
+                    v->b_eps[m] = sp.eps_q16[m];
+                    v->b_r64[m] = sp.r64_q15[m];
+                    v->b_rd64[m] = sp.rd64_q15[m];
+                    v->b_cur_r[m] = sp.r64_q15[m];
+                }
+            }
+        }
+    }
     ++v->age;
 
-    u32 rate = times_high(step, zone_words(bank, v->zone)[1]);
-    if (rate > (u32)FASTEST) rate = FASTEST;
+    u32 rate_raw = times_high(step, zone_words(bank, v->zone)[1]);
+    u32 rate = rate_raw > (u32)FASTEST ? (u32)FASTEST : rate_raw;
 
     // ---- TAIL: directly scales physical waveguide loss (75 = exact 05f concert T60, 100 = extended, 0 = damped!) ----
     int tail_scale;
@@ -613,10 +716,28 @@ static void render(Voice* v, const Bank& bank, const int* values, u32 step, int 
         v->cur_loss_q24 += (loss_fast - v->cur_loss_q24) >> 3;
     }
 
+    // ---- Live waveguide delay D_q16 & bloom pitch scaling (bit-exact on normal keys, tracks bend/vibrato/glide!) ----
+    static const u32 SEMI_RATE[3] = { 61858u, 65536u, 69433u };
+    static const u32 SEMI_EPS_MULT[3] = { 284398056u, 268435456u, 253368690u };
+    u32 rate_ref = SEMI_RATE[v->semi_idx];
+    u32 rate_diff = rate_raw > rate_ref ? (rate_raw - rate_ref) : (rate_ref - rate_raw);
+    u32 D_live = v->D_q16;
+    u32 eps_scale_q12 = 4096u;
+    if (rate_diff > 16u) {
+        int d_calc = (int)period_q16(step) - v->pd_q16;
+        if (d_calc < (2 << 16)) d_calc = 2 << 16;
+        if (d_calc > (2040 << 16)) d_calc = 2040 << 16;
+        D_live = (u32)d_calc;
+        u32 sc = times_high(rate_raw, SEMI_EPS_MULT[v->semi_idx]);
+        if (sc < 1024u) sc = 1024u;
+        if (sc > 12288u) sc = 12288u;
+        eps_scale_q12 = sc;
+    }
+
     // ---- 4-point cubic Lagrange weights ONCE per 64-sample block ----
-    u32 di = v->D_q16 >> 16;
+    u32 di = D_live >> 16;
     int c0, c1, c2, c3;
-    lagrange4_q15(v->D_q16 & 0xffffu, c0, c1, c2, c3);
+    lagrange4_q15(D_live & 0xffffu, c0, c1, c2, c3);
 
     int *lbuf = v->lbuf, *rbuf = v->rbuf;
     int* wgl = out;                        // scratch 64 ints for waveguide L (reuses out[0..63])
@@ -649,7 +770,7 @@ static void render(Voice* v, const Bank& bank, const int* values, u32 step, int 
         if (v->bloom_env < 32767) { v->bloom_env += 136; if (v->bloom_env > 32767) v->bloom_env = 32767; }
         int bg = times15(v->bloom_env, held(v->s_bloom, 0, 32767));
         int sg = times15(v->bloom_env, held(8192 + body * 164, 0, 24576));
-        add_bloom(v, lbuf, rbuf, HALF, bg, sg);
+        add_bloom(v, lbuf, rbuf, HALF, bg, sg, eps_scale_q12);
     } else {
         // Transition block(s): seed_end .. n_atk smooth cosine handoff into waveguide + bloom!
         resample_attack_lr(v->pcm, v->pcm_frames, v->atk_pos, v->atk_frac, rate, lbuf, rbuf);
