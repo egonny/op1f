@@ -1,0 +1,12 @@
+# Build outputs
+build/
+out/
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Compiled local test helpers
+test/see
+test/unit

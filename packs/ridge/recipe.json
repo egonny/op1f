@@ -1,0 +1,78 @@
+{
+  "about": "A Rhodes for the OP-1 Field, drawn as a dog that barks when a note is played: an engine of levels 9 and 10. SO FAR ONLY ITS PICTURE, it makes no sound. Five values: fuzz (blue, its coat), bell (ochre), wag (grey, its tail), bark (red) and, with shift and blue, breed (the four Rhodes models: '65, '73, '79, '84).",
+  "name": "ridge",
+  "version": 11,
+  "interface": 1,
+  "build": "ridge",
+  "sources": [
+    "ridge.cpp",
+    "ridge_card.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 10,
+    "frame": "ridge_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "ridge_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "ridgeback",
+        "stereo": false,
+        "cycles": 4000,
+        "voice_bytes": 0,
+        "voice_align": 4,
+        "render": "ridge_render",
+        "reset": null,
+        "shown": "ridge_shown",
+        "params": [
+          {
+            "name": "fuzz",
+            "low": 0,
+            "high": 100,
+            "start": 30
+          },
+          {
+            "name": "bell",
+            "low": 0,
+            "high": 100,
+            "start": 55
+          },
+          {
+            "name": "wag",
+            "low": 0,
+            "high": 100,
+            "start": 45
+          },
+          {
+            "name": "bark",
+            "low": 0,
+            "high": 100,
+            "start": 60
+          },
+          {
+            "name": "breed",
+            "low": 0,
+            "high": 3,
+            "start": 1
+          }
+        ],
+        "sounds": [
+          {
+            "name": "ridgeback",
+            "file": "sounds/ridgeback.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
