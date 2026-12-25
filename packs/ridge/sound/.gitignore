@@ -1,0 +1,15 @@
+# fetched by get_recordings.sh
+jr/
+w/
+# made here
+*.wav
+*.png
+v/
+dev/*.so
+dev/*.o
+dev/*.elf
+dev/u.s
+dev/c0x*.txt
+dev/unit_host
+dev/sweep
+*.dSYM/
