@@ -1,0 +1,52 @@
+--- a/sim/bfin/bfin-sim.c
++++ b/sim/bfin/bfin-sim.c
+@@ -34,7 +34,7 @@
+ #include "dv-bfin_cec.h"
+ #include "dv-bfin_mmu.h"
+ 
+-#define HOST_LONG_WORD_SIZE (sizeof (long) * 8)
++#define HOST_LONG_WORD_SIZE 32
+ 
+ #define SIGNEXTEND(v, n) \
+   (((bs32)(v) << (HOST_LONG_WORD_SIZE - (n))) >> (HOST_LONG_WORD_SIZE - (n)))
+--- a/sim/bfin/interp.c
++++ b/sim/bfin/interp.c
+@@ -99,6 +99,7 @@
+ /* Simulate a monitor trap, put the result into r0 and errno into r1
+    return offset by which to adjust pc.  */
+ 
++static bu32 pond_count, pond_cycles, pond_hits[0x8000];
+ void
+ bfin_syscall (SIM_CPU *cpu)
+ {
+@@ -112,6 +113,12 @@
+ 
+   CB_SYSCALL_INIT (&sc);
+ 
++  if (PREG (0) == 0x701) /* pond: print text */
++    { bu32 a = GET_LONG (DREG (0) + 4), n = GET_LONG (DREG (0) + 8); while (n--) putchar (GET_BYTE (a++)); fflush (stdout); return; }
++  if (PREG (0) == 0x702) { FILE *f = getenv ("HITS") ? fopen (getenv ("HITS"), "w") : 0; if (f) { for (int i = 0; i < 0x8000; ++i) if (pond_hits[i]) fprintf (f, "%x %u\n", i * 2, pond_hits[i]); fclose (f); } exit (0); }
++  if (PREG (0) == 0x703) { SET_DREG (0, pond_count); return; }
++  if (PREG (0) == 0x704) { SET_DREG (0, pond_cycles); return; }
++
+   if (STATE_ENVIRONMENT (sd) == USER_ENVIRONMENT)
+     {
+       /* Linux syscall.  */
+@@ -575,6 +582,8 @@
+ 
+   BFIN_CPU_STATE.did_jump = false;
+ 
++  { static long pond_steps = -1; if (pond_steps < 0) pond_steps = getenv ("STEPS") ? atol (getenv ("STEPS")) : 0;
++    if (pond_steps > 0) { --pond_steps; fprintf (stderr, "%x P0=%x R0=%x SP=%x\n", oldpc, PREG (0), DREG (0), SPREG); } }
+   insn_len = interp_insn_bfin (cpu, oldpc);
+ 
+   /* If we executed this insn successfully, then we always decrement
+@@ -623,6 +632,8 @@
+   while (1)
+     {
+       step_once (cpu);
++      { bu32 at = PCREG >> 1; if (at < 0x8000) ++pond_hits[at]; }
++      ++pond_count; pond_cycles += CYCLE_DELAY;
+       /* Process any events -- can't use tickn because it may
+          advance right over the next event.  */
+       for (ticks = 0; ticks < CYCLE_DELAY; ++ticks)
