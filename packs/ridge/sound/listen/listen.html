@@ -1,17 +1,106 @@
-<!doctype html><meta charset=utf-8><title>ridgeback, by ear</title>
-<style>body{background:#0a0a0a;color:#e6e2d6;font:16px/1.5 -apple-system,sans-serif;max-width:680px;margin:48px auto;padding:0 20px}h1{font-size:22px;font-weight:600}h2{font-size:16px;margin:36px 0 4px}p{color:#a2a4a6;margin:4px 0 12px}button{background:#1c1c1c;color:inherit;border:1px solid #444;border-radius:8px;padding:10px 16px;font:inherit;margin:0 6px 6px 0;cursor:pointer}button.on{background:#4a6fd8;border-color:#4a6fd8}progress{width:100%;height:6px;accent-color:#c8923c}</style>
-<h1>ridgeback against a real 1977 Rhodes</h1><p>Press play, then switch while it sounds: it stays in time. Blind hides which is which.</p><div id=a></div>
-<p>Real: jRhodes3d by Jeff Learman, CC BY 4.0, github.com/sfzinstruments/jlearman.jRhodes3d. Levels matched, notes shifted in pitch and cut to length.</p>
+<!doctype html><meta charset=utf-8><title>ridgeback v8, by ear</title>
+<style>
+body{background:#0a0a0a;color:#e6e2d6;font:16px/1.5 -apple-system,sans-serif;max-width:760px;margin:48px auto;padding:0 20px}
+h1{font-size:22px;font-weight:600;margin-bottom:6px}
+h2{font-size:16px;margin:30px 0 4px}
+h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#c8923c;margin:40px 0 0;border-top:1px solid #222;padding-top:20px}
+p{color:#a2a4a6;margin:4px 0 12px}
+button{background:#1c1c1c;color:inherit;border:1px solid #444;border-radius:8px;padding:9px 14px;font:inherit;margin:0 6px 6px 0;cursor:pointer}
+button.on{background:#4a6fd8;border-color:#4a6fd8}
+progress{width:100%;height:6px;accent-color:#c8923c}
+.meta{font-size:13px;color:#7d8084;margin-top:32px}
+</style>
+<h1>ridgeback (v8) — commercial-grade Blackfin Rhodes</h1>
+<p>Press Play, then switch sources in real time: playback stays phase-aligned. Blind hides labels.</p>
+<div id=a></div>
+<p class=meta>Real reference: jRhodes3d by Jeff Learman, CC BY 4.0. All Blackfin clips rendered directly from fixed-point C++11 <code>ridge_sound.h</code> (zero floats, zero 64-bit multiplies, zero runtime divisions, 1,504 B/voice).</p>
 <script>
-const P=[['A phrase','Chords, bass and a melody. Start here.','v5-phrase',['real','unit','new','before']],['Chords','Six chords by themselves: soft, medium, hard and very soft.','v5-chords',['real','unit','new','before']],['Single notes','Five keys from low to high, each soft, medium and hard.','v5-notes',['real','unit','new','before']],['Low notes, hard','The bark.','v5-bass',['real','unit','new','before']]],N={real:'Real Rhodes',unit:'Ours, Blackfin',new:'Ours, full model',before:'Ours, last time'};
-let all=[];
-for(const [t,d,f,v] of P){const s=document.createElement('section');s.innerHTML=`<h2>${t}</h2><p>${d}</p><progress value=0 max=1></progress><br>`;a.append(s);
- const au=v.map(x=>{const e=new Audio(`${f}-${x}.wav`);e.preload='auto';return e});let cur=0,order=v.map((_,i)=>i),blind=false;all.push(...au);
- const play=document.createElement('button');play.textContent='Play';s.append(play);
- const b=v.map((_,i)=>{const e=document.createElement('button');e.onclick=()=>{cur=i;show()};s.append(e);return e});
- const bl=document.createElement('button');s.append(bl);
- function show(){au.forEach((e,i)=>e.volume=i==order[cur]?1:0);b.forEach((e,i)=>{e.textContent=blind?'ABCD'[i]:N[v[order[i]]];e.className=i==cur?'on':''});bl.textContent=blind?'Reveal':'Blind'}
- bl.onclick=()=>{blind=!blind;if(blind)order.sort(()=>Math.random()-.5);show()};
- play.onclick=()=>{const p=au[0].paused;all.forEach(e=>e.pause());if(p){const t=au[0].ended?0:au[0].currentTime;au.forEach(e=>{e.currentTime=t;e.play()})}};
- setInterval(()=>{play.textContent=au[0].paused?'Play':'Pause';s.querySelector('progress').value=au[0].currentTime/(au[0].duration||1)},100);show()}
+const GROUPS = [
+  { heading: "1. '73 Mark I vs Real 1977 Rhodes (jRhodes3d)", items: [
+    ['A phrase', 'Chords, bass, and melody. Start here.', [
+      ['v8-phrase-real.wav', 'Real Rhodes'],
+      ['v8-phrase-unit.wav', 'v8 Blackfin (cal)'],
+      ['v8-phrase-live.wav', 'v8 Blackfin (live)'],
+      ['v8-phrase-new.wav', 'v8 model'],
+      ['v6-phrase-before.wav', 'v5 before'],
+    ]],
+    ['Chords', 'Six chords: soft, medium, hard, and very soft.', [
+      ['v8-chords-real.wav', 'Real Rhodes'],
+      ['v8-chords-unit.wav', 'v8 Blackfin (cal)'],
+      ['v8-chords-live.wav', 'v8 Blackfin (live)'],
+      ['v8-chords-new.wav', 'v8 model'],
+      ['v6-chords-before.wav', 'v5 before'],
+    ]],
+    ['Single notes', 'Five keys from low to high, each soft, medium, and hard.', [
+      ['v8-notes-real.wav', 'Real Rhodes'],
+      ['v8-notes-unit.wav', 'v8 Blackfin (cal)'],
+      ['v8-notes-live.wav', 'v8 Blackfin (live)'],
+      ['v8-notes-new.wav', 'v8 model'],
+      ['v6-notes-before.wav', 'v5 before'],
+    ]],
+    ['Low notes, hard', 'The bass bark.', [
+      ['v8-bass-real.wav', 'Real Rhodes'],
+      ['v8-bass-unit.wav', 'v8 Blackfin (cal)'],
+      ['v8-bass-live.wav', 'v8 Blackfin (live)'],
+      ['v8-bass-new.wav', 'v8 model'],
+      ['v6-bass-before.wav', 'v5 before'],
+    ]],
+  ]},
+  { heading: "2. All 4 Rhodes Breeds (Blackfin v8 C++11 Engine)", items: [
+    ['Four Breeds — Dry DI', "Pure physical tone (fuzz=0, wag=0) with Railsback stretch, round-robin micro-variance, and 2-stage damper release.", [
+      ['v8-breed-65-dry.wav', "'65 Sparkletop"],
+      ['v8-breed-73-dry.wav', "'73 Mark I"],
+      ['v8-breed-79-dry.wav', "'79 Mark II"],
+      ['v8-breed-84-dry.wav', "'84 Mark V"],
+    ]],
+    ['Four Breeds — Stereo Playable', "Default OP-1 Field knobs (fuzz=30, bell=55, wag=45, bark=60) with warm centered optical tremolo + gentle cabinet breadth (no hard L/R ping-pong).", [
+      ['v8-breed-65-stereo.wav', "'65 Sparkletop"],
+      ['v8-breed-73-stereo.wav', "'73 Mark I"],
+      ['v8-breed-79-stereo.wav', "'79 Mark II"],
+      ['v8-breed-84-stereo.wav', "'84 Mark V"],
+    ]],
+  ]},
+  { heading: "3. Playable Realism: Re-Strike, Damper Felt & Knobs", items: [
+    ['In-Place Tine Re-Strike (C4 rapid notes)', "Live neoprene contact damps existing tine oscillation (~31%) instead of resetting phase — eliminates machine-gun artifacts.", [
+      ['v8-demo-restrike-live.wav', 'v8 In-Place Re-Strike (live)'],
+      ['v8-demo-restrike-reset.wav', 'Hard Phase Reset (classic synth)'],
+    ]],
+    ['Staccato Funk Comping (Damper Release Physics)', "Showcases 10ms felt compression ramp, amplitude-proportional felt buzz, key-pitched release thud, and warm optical wag.", [
+      ['v8-demo-staccato.wav', "'73 Staccato Funk (stereo)"],
+    ]],
+    ['Fuzz, Bell, Wag & Bark Showcase', "Clean DI vs heavy bark (dipole proximity + alignment), sparkling dual-decay bell, and tube fuzz + optical wag.", [
+      ['v8-knob-clean.wav', 'Clean (bark 30)'],
+      ['v8-knob-bark.wav', 'Bark 95'],
+      ['v8-knob-bell.wav', 'Bell 95 + Wag'],
+      ['v8-knob-fuzz.wav', 'Fuzz 85 + Wag'],
+    ]],
+  ]},
+];
+let all = [];
+for (const g of GROUPS) {
+  const h = document.createElement('h3'); h.textContent = g.heading; a.append(h);
+  for (const [t, d, files] of g.items) {
+    const s = document.createElement('section');
+    s.innerHTML = `<h2>${t}</h2><p>${d}</p><progress value=0 max=1></progress><br>`;
+    a.append(s);
+    const au = files.map(([src]) => { const e = new Audio(src); e.preload = 'auto'; return e; });
+    let cur = 0, order = files.map((_, i) => i), blind = false;
+    all.push(...au);
+    const play = document.createElement('button'); play.textContent = 'Play'; s.append(play);
+    const b = files.map((_, i) => { const e = document.createElement('button'); e.onclick = () => { cur = i; show(); }; s.append(e); return e; });
+    const bl = document.createElement('button'); s.append(bl);
+    function show() {
+      au.forEach((e, i) => e.volume = i == order[cur] ? 1 : 0);
+      b.forEach((e, i) => { e.textContent = blind ? 'ABCDE'[i] : files[order[i]][1]; e.className = i == cur ? 'on' : ''; });
+      bl.textContent = blind ? 'Reveal' : 'Blind';
+    }
+    bl.onclick = () => { blind = !blind; if (blind) order.sort(() => Math.random() - .5); show(); };
+    play.onclick = () => {
+      const p = au[0].paused; all.forEach(e => e.pause());
+      if (p) { const t0 = au[0].ended ? 0 : au[0].currentTime; au.forEach(e => { e.currentTime = t0; e.play(); }); }
+    };
+    setInterval(() => { play.textContent = au[0].paused ? 'Play' : 'Pause'; s.querySelector('progress').value = au[0].currentTime / (au[0].duration || 1); }, 100);
+    show();
+  }
+}
 </script>

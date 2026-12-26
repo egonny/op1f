@@ -1,0 +1,365 @@
+{
+  "meta": {
+    "timestamp": "2026-12-26 02:35:48",
+    "elapsed_sec": 19.2
+  },
+  "anchors": {
+    "mean_unit_score": 77.48,
+    "mean_model_score": 77.7,
+    "worst_key": "29",
+    "worst_key_score": 64.08,
+    "worst_sample": "29_L1",
+    "worst_sample_score": 61.15,
+    "parity_d2_mean": 0.322,
+    "parity_lvl_abs_max_db": 1.25,
+    "late_tail_1p5_3p5s_mae_db": 0.45,
+    "sustain_h2_h6_excess_db": 0.29,
+    "per_key": {
+      "29": {
+        "unit_score": 64.08,
+        "model_score": 64.25,
+        "parity_d2": 0.869,
+        "sustain_excess_db": 1.13
+      },
+      "35": {
+        "unit_score": 67.55,
+        "model_score": 69.17,
+        "parity_d2": 0.786,
+        "sustain_excess_db": 0.46
+      },
+      "40": {
+        "unit_score": 78.04,
+        "model_score": 77.73,
+        "parity_d2": 0.32,
+        "sustain_excess_db": 0.31
+      },
+      "45": {
+        "unit_score": 78.33,
+        "model_score": 78.82,
+        "parity_d2": 0.642,
+        "sustain_excess_db": 0.17
+      },
+      "50": {
+        "unit_score": 83.27,
+        "model_score": 84.25,
+        "parity_d2": 0.498,
+        "sustain_excess_db": 0.2
+      },
+      "55": {
+        "unit_score": 73.97,
+        "model_score": 74.57,
+        "parity_d2": 0.255,
+        "sustain_excess_db": 0.57
+      },
+      "59": {
+        "unit_score": 78.16,
+        "model_score": 78.47,
+        "parity_d2": 0.196,
+        "sustain_excess_db": 0.22
+      },
+      "62": {
+        "unit_score": 78.79,
+        "model_score": 78.86,
+        "parity_d2": 0.132,
+        "sustain_excess_db": 0.08
+      },
+      "65": {
+        "unit_score": 78.65,
+        "model_score": 78.81,
+        "parity_d2": 0.344,
+        "sustain_excess_db": 0.44
+      },
+      "71": {
+        "unit_score": 80.89,
+        "model_score": 81.27,
+        "parity_d2": 0.196,
+        "sustain_excess_db": 0.37
+      },
+      "76": {
+        "unit_score": 83.37,
+        "model_score": 83.04,
+        "parity_d2": 0.065,
+        "sustain_excess_db": 0.24
+      },
+      "81": {
+        "unit_score": 81.69,
+        "model_score": 81.61,
+        "parity_d2": 0.089,
+        "sustain_excess_db": 0.17
+      },
+      "86": {
+        "unit_score": 82.6,
+        "model_score": 81.51,
+        "parity_d2": 0.073,
+        "sustain_excess_db": 0.04
+      },
+      "91": {
+        "unit_score": 82.55,
+        "model_score": 82.21,
+        "parity_d2": 0.094,
+        "sustain_excess_db": 0.0
+      },
+      "96": {
+        "unit_score": 70.31,
+        "model_score": 70.87,
+        "parity_d2": 0.274,
+        "sustain_excess_db": 0.0
+      }
+    }
+  },
+  "pitch_glide": {
+    "mean_err_cents": 2.42,
+    "max_err_cents": 7.1,
+    "chord_range_mean_c": 1.07,
+    "chord_range_max_c": 3.74,
+    "details": {
+      "29_L1": {
+        "real_c": 7.22,
+        "unit_c": 0.12,
+        "err_c": 7.1
+      },
+      "29_L3": {
+        "real_c": 4.24,
+        "unit_c": 0.35,
+        "err_c": 3.9
+      },
+      "35_L1": {
+        "real_c": 4.68,
+        "unit_c": 0.15,
+        "err_c": 4.54
+      },
+      "35_L3": {
+        "real_c": -4.17,
+        "unit_c": 0.77,
+        "err_c": 4.94
+      },
+      "40_L1": {
+        "real_c": -2.26,
+        "unit_c": 1.48,
+        "err_c": 3.74
+      },
+      "40_L3": {
+        "real_c": 1.06,
+        "unit_c": 0.64,
+        "err_c": 0.42
+      },
+      "45_L1": {
+        "real_c": 2.58,
+        "unit_c": 3.31,
+        "err_c": 0.72
+      },
+      "45_L3": {
+        "real_c": 1.22,
+        "unit_c": 1.93,
+        "err_c": 0.71
+      },
+      "50_L1": {
+        "real_c": -0.02,
+        "unit_c": 1.55,
+        "err_c": 1.57
+      },
+      "50_L3": {
+        "real_c": 1.16,
+        "unit_c": 0.97,
+        "err_c": 0.18
+      },
+      "55_L1": {
+        "real_c": -0.75,
+        "unit_c": 0.07,
+        "err_c": 0.82
+      },
+      "55_L3": {
+        "real_c": -0.34,
+        "unit_c": 0.06,
+        "err_c": 0.4
+      }
+    }
+  },
+  "standard_sets": {
+    "mean_score": 67.1,
+    "sets": {
+      "chords": {
+        "score": 62.97,
+        "nsim": 0.9338,
+        "att_db": 3.71,
+        "sus_db": 1.91,
+        "mcd": 7.06,
+        "mod": 6.01
+      },
+      "phrase": {
+        "score": 63.15,
+        "nsim": 0.9186,
+        "att_db": 2.95,
+        "sus_db": 1.7,
+        "mcd": 7.65,
+        "mod": 6.28
+      },
+      "notes": {
+        "score": 72.35,
+        "nsim": 0.979,
+        "att_db": 2.32,
+        "sus_db": 1.58,
+        "mcd": 8.09,
+        "mod": 3.79
+      },
+      "bass": {
+        "score": 69.94,
+        "nsim": 0.9672,
+        "att_db": 2.86,
+        "sus_db": 1.45,
+        "mcd": 9.48,
+        "mod": 4.01
+      }
+    },
+    "per_chord": {
+      "C1": {
+        "score": 75.8,
+        "att_db": 3.34,
+        "sus_db": 0.9,
+        "mod": 4.42,
+        "bark_bias": 0.25
+      },
+      "C2": {
+        "score": 66.62,
+        "att_db": 3.68,
+        "sus_db": 1.52,
+        "mod": 5.69,
+        "bark_bias": 0.38
+      },
+      "C3": {
+        "score": 75.34,
+        "att_db": 3.79,
+        "sus_db": 0.87,
+        "mod": 4.25,
+        "bark_bias": 0.37
+      },
+      "C4": {
+        "score": 62.53,
+        "att_db": 3.61,
+        "sus_db": 1.89,
+        "mod": 5.82,
+        "bark_bias": -0.25
+      },
+      "C5": {
+        "score": 51.59,
+        "att_db": 3.48,
+        "sus_db": 2.31,
+        "mod": 6.57,
+        "bark_bias": 0.62
+      },
+      "C6": {
+        "score": 64.55,
+        "att_db": 4.15,
+        "sus_db": 1.74,
+        "mod": 6.14,
+        "bark_bias": -0.99
+      }
+    },
+    "worst_chord": "C5",
+    "worst_chord_score": 51.59
+  },
+  "held_out": {
+    "mean_score": 67.06,
+    "sets": {
+      "ho_ballad": {
+        "score": 65.72,
+        "nsim": 0.949,
+        "att_db": 3.48,
+        "sus_db": 1.68,
+        "mod": 5.77
+      },
+      "ho_neosoul": {
+        "score": 65.6,
+        "nsim": 0.9498,
+        "att_db": 3.25,
+        "sus_db": 1.81,
+        "mod": 6.05
+      },
+      "ho_bark_funk": {
+        "score": 44.37,
+        "nsim": 0.7918,
+        "att_db": 3.72,
+        "sus_db": 2.44,
+        "mod": 7.03
+      },
+      "ho_treble_bell": {
+        "score": 81.91,
+        "nsim": 0.9947,
+        "att_db": 1.93,
+        "sus_db": 0.6,
+        "mod": 3.7
+      },
+      "ho_vel_ramp": {
+        "score": 77.69,
+        "nsim": 0.9904,
+        "att_db": 1.94,
+        "sus_db": 1.11,
+        "mod": 4.05
+      }
+    },
+    "chromatic_jump_mean_db": 0.18,
+    "chromatic_jump_max_db": 0.65,
+    "chromatic_soft_max_db": 2.32
+  },
+  "playability": {
+    "restrike_live_jump": 0.0591,
+    "restrike_reset_jump": 0.0084,
+    "damper_damp_db": 56.0,
+    "damper_buzz_rel_db": -74.4,
+    "bark_bright_gain_db": 5.67,
+    "bark_lvl_delta_db": 4.22,
+    "bell_gain_db": 3.52,
+    "fuzz_gain_db": 4.18,
+    "breed_sep": {
+      "65_vs_73": 77.31,
+      "79_vs_73": 62.84,
+      "84_vs_73": 53.44
+    },
+    "commercial_ref": {
+      "65_tw": 35.39,
+      "65_s73": 34.7,
+      "73_tw": 41.37,
+      "73_s73": 34.7,
+      "79_tw": 21.14,
+      "79_s73": 26.23,
+      "84_tw": 32.58,
+      "84_s73": 27.18
+    }
+  },
+  "hardware": {
+    "voice_bytes": 1504,
+    "sweep_max_peak": 0.97,
+    "max_click_ratio": 2.4,
+    "worst_click_key": 58
+  },
+  "gates": {
+    "compile_zero_warnings": true,
+    "bfin_zero_floats": true,
+    "bfin_zero_muldi3": true,
+    "bfin_zero_runtime_divs": true,
+    "sweep_zero_clipping": true,
+    "voice_bytes_ok": true,
+    "pitch_glide_ok": true,
+    "no_sub_ms_clicks": true,
+    "velocity_monotonic": true,
+    "restrike_no_click": true,
+    "damper_release_clean": true,
+    "knobs_responsive": true,
+    "breeds_distinct": true
+  },
+  "ceiling_pct": {
+    "mean_pct": 92.0,
+    "per_set": {
+      "chords": 99.9,
+      "phrase": 92.8,
+      "notes": 89.7,
+      "bass": 87.5,
+      "ho_ballad": 90.0,
+      "ho_neosoul": 97.5,
+      "ho_bark_funk": 87.1,
+      "ho_treble_bell": 92.2,
+      "ho_vel_ramp": 91.3
+    }
+  },
+  "headline_score": 64.95
+}

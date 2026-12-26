@@ -24,7 +24,7 @@ op1f_card_ridge_level:
 .global op1f_card_ridge
 .type op1f_card_ridge, STT_OBJECT
 op1f_card_ridge:
-    .long 0x44524143, 64, 10, 11
+    .long 0x44524143, 64, 10, 1
     .ascii "ridge"
     .fill 11, 1, 0
     .long ridge_frame
@@ -47,19 +47,19 @@ op1f_card_ridge_ask_0:
     .long 284
     .ascii "ridgeback"
     .fill 7, 1, 0
-    .long 0
+    .long 1
     .long ridge_shown
-    .long 4000
-    .long 0
-    .long 4
+    .long 38000
+    .long 1600
+    .long 32
     .long ridge_render
-    .long 0
+    .long ridge_reset
     .long 5
     .ascii "fuzz"
     .fill 12, 1, 0
     .long 0
     .long 100
-    .long 30
+    .long 0
     .ascii "bell"
     .fill 12, 1, 0
     .long 0
@@ -69,7 +69,7 @@ op1f_card_ridge_ask_0:
     .fill 13, 1, 0
     .long 0
     .long 100
-    .long 45
+    .long 0
     .ascii "bark"
     .fill 12, 1, 0
     .long 0
@@ -90,16 +90,15 @@ op1f_card_ridge_ask_0_sounds:
     .ascii "ridgeback"
     .fill 15, 1, 0
     .long op1f_card_ridge_ask_0_sound_0
-    .long 403
+    .long 396
 .size op1f_card_ridge_ask_0_sounds, .-op1f_card_ridge_ask_0_sounds
 .global op1f_card_ridge_ask_0_sound_0
 .type op1f_card_ridge_ask_0_sound_0, STT_OBJECT
 op1f_card_ridge_ask_0_sound_0:
     .ascii "{\042op1f_engine\042: \042ridgeback\042, \042adsr\042: [64, 16320, 32767, 8600, 4000, 4800, 6144, "
     .ascii "32767], \042fx_active\042: false, \042fx_params\042: [12000, 9000, 16000, 9000, 0, 0, 0, 0],"
-    .ascii " \042fx_type\042: \042spring\042, \042knobs\042: [9830, 18022, 14746, 19661, 16384, 0, 0, 0], \042lfo"
-    .ascii "_active\042: false, \042lfo_params\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042"
-    .ascii ": \042value\042, \042name\042: \042ridgeback\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth"
-    .ascii "\042}\012"
+    .ascii " \042fx_type\042: \042spring\042, \042knobs\042: [0, 18022, 0, 19661, 16384, 0, 0, 0], \042lfo_active"
+    .ascii "\042: false, \042lfo_params\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042valu"
+    .ascii "e\042, \042name\042: \042ridgeback\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_ridge_ask_0_sound_0, .-op1f_card_ridge_ask_0_sound_0
 .balign 4

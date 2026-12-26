@@ -1,7 +1,7 @@
 {
-  "about": "A Rhodes for the OP-1 Field, drawn as a dog that barks when a note is played: an engine of levels 9 and 10. SO FAR ONLY ITS PICTURE, it makes no sound. Five values: fuzz (blue, its coat), bell (ochre), wag (grey, its tail), bark (red) and, with shift and blue, breed (the four Rhodes models: '65, '73, '79, '84).",
+  "about": "A 4-era physical-model Rhodes for the OP-1 Field, drawn as a dog that barks when a note is played: an engine of levels 9 and 10. Five values: fuzz (blue, preamp warmth & drive), bell (ochre, metallic tine ping), wag (grey, optical tremolo), bark (red, dipole pickup drive & alignment) and, with shift and blue, breed ('65 Sparkletop, '73 Mark I, '79 Mark II, '84 Mark V).",
   "name": "ridge",
-  "version": 11,
+  "version": 1,
   "interface": 1,
   "build": "ridge",
   "sources": [
@@ -23,19 +23,19 @@
       {
         "kind": "engine",
         "name": "ridgeback",
-        "stereo": false,
-        "cycles": 4000,
-        "voice_bytes": 0,
-        "voice_align": 4,
+        "stereo": true,
+        "cycles": 38000,
+        "voice_bytes": 1600,
+        "voice_align": 32,
         "render": "ridge_render",
-        "reset": null,
+        "reset": "ridge_reset",
         "shown": "ridge_shown",
         "params": [
           {
             "name": "fuzz",
             "low": 0,
             "high": 100,
-            "start": 30
+            "start": 0
           },
           {
             "name": "bell",
@@ -47,7 +47,7 @@
             "name": "wag",
             "low": 0,
             "high": 100,
-            "start": 45
+            "start": 0
           },
           {
             "name": "bark",

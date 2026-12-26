@@ -16,11 +16,11 @@ namespace ridge {
 
 enum { FUZZ = 0, BELL, WAG, BARK, BREED, VALUES };
 enum { BREEDS = 4, GROUND = 192, TUFTS = 11, WAVES = 14, BONES = 22, SECOND = 256, ALONE = 7 * SECOND /* until the bird dares to sit on its head */ };
-enum { CELL = 3, GRID_X = 60, GRID_Y = 4, GRID_WIDE = 88, GRID_TALL = 68, CELLS = GRID_WIDE * GRID_TALL, NOWHERE = 0xffff, LONGEST = 1600, STEPS = 330 };
+enum { CELL = 5, GRID_X = 60, GRID_Y = 4, GRID_WIDE = 54, GRID_TALL = 42, CELLS = GRID_WIDE * GRID_TALL, NOWHERE = 0xffff, LONGEST = 900, STEPS = 160 };
 
 enum { BLUE = RIDGE_565(0x4c, 0x86, 0xbd), OCHRE = RIDGE_565(0xb8, 0x90, 0x58), GREY = RIDGE_565(0xa8, 0xad, 0xab), RED = RIDGE_565(0xe6, 0x3e, 0x2c),
        PALE = RIDGE_565(0xe0, 0xe3, 0xd2), BLUE_LOW = RIDGE_565(0x26, 0x3c, 0x5c), OCHRE_LOW = RIDGE_565(0x58, 0x46, 0x2e), GREY_LOW = RIDGE_565(0x4c, 0x54, 0x56),
-       GRASS = RIDGE_565(0x3c, 0x6c, 0x58), MAUVE = RIDGE_565(0x9a, 0x62, 0x8c), MAUVE_LOW = RIDGE_565(0x70, 0x45, 0x5e), RED_DEEP = RIDGE_565(0xc0, 0x34, 0x36), THROAT = RIDGE_565(0x4a, 0x18, 0x12), NIGHT = RIDGE_565(0x0a, 0x0b, 0x09) };
+       GRASS = RIDGE_565(0x3c, 0x6c, 0x58), MAUVE = RIDGE_565(0x9a, 0x62, 0x8c), MAUVE_LOW = RIDGE_565(0x70, 0x45, 0x5e), RED_DEEP = RIDGE_565(0xc0, 0x34, 0x36), RED_MID = RIDGE_565(0x8a, 0x23, 0x1e), THROAT = RIDGE_565(0x4a, 0x18, 0x12), NIGHT = RIDGE_565(0x0a, 0x0b, 0x09) };
 
 // The coat from thin to thick. The screen has so few dark shades that a plain mix of two colours strays into purple and green
 // on the way, so each step is picked by hand, all of one hue.
@@ -68,6 +68,14 @@ struct Bone { int x, y, r, x2, y2, r2, melt; };
 enum { BLADES = 0, FACE, BUTTON, TULIP };                  // what grows
 struct Tuft { int x, tall, bend, push, kind; };
 struct Wave { int age, life, far, before, fade, strength, key; bool met; };                   // age and life in steps, far and before Q12 of a pixel
+struct BarkRay { int a_off, len, w, start_off, glide_mult, delay; bool is_white; };           // one comic shout wedge (Q8 lengths, Q12 ratios)
+struct BarkBurst {
+    int age, dur, pump, count, prev_count, since_bark, since_white, alt_flip;
+    int lock_x, lock_y, lock_a;
+    bool locked;
+    u32 rng;
+    BarkRay ray[4], prev[4];
+};
 struct Bird {
     int x, y, vx, vy, puff, flap;
     int air, open, legs, duck, swell, pitch;               // eased, Q12: from sitting to level in flight, the wing from folded to beating, the legs out, crouched, puffed up; pitch: its nose up, Q12 of a degree, never down
@@ -113,7 +121,14 @@ struct Scene {
     Tuft tuft[TUFTS];
     Wave wave[WAVES];
     int waves;
+    BarkBurst burst;
     Bird bird;
+    Stamp label[4];                                        // pre-baked FUZZ, WAG, BARK, BELL static vector masks
+    // 16x16 changed-tile diff state for base 33 op1f_page_hold (kept in Scene SDRAM so BSS stays tiny!)
+    u32 pic_id, hashed_id;
+    u32 pic_sig[BANDS][TILES_X];
+    u32 disp_tiles[2][BANDS];
+    u32 disp_sig[2][BANDS][TILES_X];
 };
 
 static inline Pen& fresh(Scene* s, int i) { s->pen[i].n = 0; return s->pen[i]; }
@@ -131,11 +146,26 @@ static void start_scene(Scene* s) {                        // its memory comes z
         {355, 35, FACE}, {373, 6, BLADES}, {413, 12, BLADES}, {432, 22, TULIP}, {451, 7, BLADES},
     };
     start_canvas(&s->canvas);
+    // Pre-fill both framebuffers with NIGHT once so draw_backdrop() only needs to clear dirty 16-row bands!
+    for (int buf = 0; buf < 2; ++buf) {
+        word* cl = (word*)(void*)s->canvas.pictures[buf];
+        for (u32 i = 0; i < (u32)(TALL * WIDE / 2); ++i) cl[i] = (u32)NIGHT | (u32)NIGHT << 16;
+    }
     for (int i = 0; i < TUFTS; ++i) { s->tuft[i].x = GROWS[i][0] * 256; s->tuft[i].tall = GROWS[i][1] * 256; s->tuft[i].kind = GROWS[i][2]; }
     for (int i = 0; i < VALUES; ++i) s->want[i] = s->part[i] = i == BREED ? 0 : (START[i] * 5243) >> 7;
     s->breed = START[BREED];
     s->bird.x = HOME_X; s->bird.y = HOME_Y; s->bird.left = true;
     s->bird.legs = 4096;
+    s->burst.rng = 0x2468ace1u;
+    s->burst.since_bark = 512;
+    s->burst.since_white = 512;
+    s->burst.alt_flip = 1;
+    // Pre-bake static vector labels once at startup (avoids re-stroking 40+ curved glyph segments every frame!)
+    text(&s->canvas, 86, 73, "FUZZ", LABEL); capture_stamp(&s->canvas, &s->label[0]);
+    text(&s->canvas, 34, 147, "WAG", LABEL); capture_stamp(&s->canvas, &s->label[1]);
+    int bark_w = (text(&s->canvas, 0, 0, "BARK", LABEL, false) + 128) >> 8;
+    text(&s->canvas, 440 - bark_w, 21, "BARK", LABEL); capture_stamp(&s->canvas, &s->label[2]);
+    text(&s->canvas, 288, 155, "BELL", LABEL); capture_stamp(&s->canvas, &s->label[3]);
 }
 
 // ---------------------------------------------------------------- what moves
@@ -159,6 +189,123 @@ static Spot head_top(const Scene* s) {
 struct Hang { int takes, still; };
 static const Hang EARS[BREEDS] = {{PART(.55), 17}, {PART(1), 7}, {PART(.5), 24}, {PART(1), 7}};
 
+static inline u32 next_rng(u32* state) {
+    u32 x = *state;
+    if (!x) x = 0x2468ace1u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *state = x;
+    return x;
+}
+static inline int rng_q12(u32* state) { return (int)(next_rng(state) & 4095u); }
+
+// Launch or flip-pump the single comic shout burst (3-4 solid teardrop wedges, center white impact flash with cooldown).
+static void trigger_burst(Scene* s, int strength) {
+    static const short BASE_FRAC[2][4] = {{-4096, 0, 4096, 0}, {-4096, -1365, 1365, 4096}};
+    BarkBurst* bb = &s->burst;
+    int bark = s->part[BARK];
+    int loudness = by(strength, PART(.35) + by(bark, PART(.65)));
+    int gap = bb->since_bark;
+    bool is_rapid = bb->count > 0 && bb->age < by(bb->dur, PART(.85)) && gap < 82;            // < ~0.32 s
+    int fresh = 4096;
+    if (bb->prev_count > 0) fresh = held((gap - 31) * 44, PART(.18), 4096);                   // coherent when rapid, 100% fresh after ~0.48 s
+
+    int count = loudness < PART(.56) ? 3 : ((next_rng(&bb->rng) & 1u) ? 3 : 4);               // strictly 3 or 4 wedges
+    if (bb->prev_count > 0 && fresh < PART(.55)) count = bb->prev_count;
+
+    int count_fan = count == 3 ? RADIANS(.42) : RADIANS(.50);
+    int fan = count_fan + by(RADIANS(.12), bark) + by(RADIANS(.07), rng_q12(&bb->rng) - 2048);
+    int base_len = PX(16) + by(PX(13), bark) + by(PX(6), strength);
+    int base_w = PX(2.6) + by(PX(1.5), bark) + by(PX(.7), strength);
+
+    int order[4] = {0, 1, 2, 3};
+    for (int i = count - 1; i > 0; --i) {
+        int j = (int)(((next_rng(&bb->rng) & 0xffffu) * (u32)(i + 1)) >> 16);
+        int tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    int hero_idx = order[0];
+
+    int white_mask = 0;                                                                       // at most 1 center wedge, ~0.48 s cooldown
+    if (loudness > PART(.62) && bb->since_white >= 123) {
+        int slot = count == 3 ? 1 : (1 + (int)(next_rng(&bb->rng) & 1u));
+        white_mask = 1 << slot;
+    }
+
+    int fan_step = count == 3 ? ((fan * 1365) >> 12) : (fan >> 2);
+    int v_fresh = fresh > PART(.35) ? fresh : PART(.35);
+    BarkRay next[4];
+    for (int i = 0; i < count; ++i) {
+        int jitter_a = by(by(fan_step, PART(.44)), rng_q12(&bb->rng) - 2048);
+        int a_off = by(fan, BASE_FRAC[count - 3][i]) + jitter_a;
+        int len_mult = PART(.76) + by(PART(.32), rng_q12(&bb->rng));
+        if (i == hero_idx) {
+            int hm = PART(.96) + by(PART(.12), rng_q12(&bb->rng));
+            if (hm > len_mult) len_mult = hm;
+        }
+        int len = by(base_len, len_mult);
+        int w_mult = PART(.82) + by(PART(.24), rng_q12(&bb->rng)) + (i == hero_idx ? PART(.06) : 0);
+        int w = by(base_w, w_mult);
+        int start_off = PX(10) + by(PX(5), rng_q12(&bb->rng));
+        int glide_mult = PART(.86) + by(PART(.26), rng_q12(&bb->rng));
+        int rank = 0;
+        for (int k = 0; k < count; ++k) if (order[k] == i) { rank = k; break; }
+        int delay = rank * (PART(.032) + by(PART(.012), rng_q12(&bb->rng)));
+
+        if (bb->prev_count > 0 && i < bb->prev_count && fresh < 4096) {
+            const BarkRay& p = bb->prev[i];
+            a_off      = between(p.a_off,      a_off,      fresh);
+            len        = between(p.len,        len,        v_fresh);
+            w          = between(p.w,          w,          v_fresh);
+            start_off  = between(p.start_off,  start_off,  fresh);
+            glide_mult = between(p.glide_mult, glide_mult, fresh);
+            delay      = between(p.delay,      delay,      fresh);
+        }
+        next[i].a_off = a_off;
+        next[i].len = len;
+        next[i].w = w;
+        next[i].start_off = start_off;
+        next[i].glide_mult = glide_mult;
+        next[i].delay = delay;
+        next[i].is_white = (white_mask & (1 << i)) != 0;
+    }
+
+    bb->alt_flip = bb->alt_flip >= 0 ? -1 : 1;
+    if (is_rapid) {                                                                           // Interleaved Comic Flip-Pump: keep forward, pop into alternating gaps!
+        int cap_age = by(bb->dur, PART(.20));
+        if (bb->age > cap_age) bb->age = cap_age;
+        bb->pump = 4096;
+        for (int i = 0; i < bb->count; ++i) {
+            const BarkRay& src = next[i < count ? i : count - 1];
+            bb->ray[i].a_off = src.a_off + bb->alt_flip * RADIANS(.11);
+            int alt_s = (((i + (bb->alt_flip > 0 ? 1 : 0)) & 1) == 0) ? PART(1.08) : PART(.88);
+            bb->ray[i].len = by(src.len, alt_s);
+            bb->ray[i].w = src.w;
+            bb->ray[i].is_white = false;
+        }
+        if (white_mask != 0) {
+            int mid = bb->count == 3 ? 1 : (1 + (int)(next_rng(&bb->rng) & 1u));
+            bb->ray[mid].is_white = true;
+        }
+    } else {
+        bb->age = 0;
+        bb->dur = 72 + ((31 * bark + 2048) >> 12);                                            // 0.28..0.40 s at 256 Hz
+        bb->pump = 0;
+        bb->count = count;
+        bb->locked = false;
+        Spot m = mouth_of(s);
+        bb->lock_x = m.x;
+        bb->lock_y = m.y;
+        bb->lock_a = head_of(s).turn + DEGREES(10);
+        for (int i = 0; i < count; ++i) bb->ray[i] = next[i];
+    }
+
+    for (int i = 0; i < count; ++i) bb->prev[i] = next[i];
+    bb->prev_count = count;
+    bb->since_bark = 0;
+    if (white_mask != 0) bb->since_white = 0;
+}
+
 static void strike(Scene* s, int key, int strength) {      // a key, 0 to 23; Q12
     const Breed& b = DOGS[s->breed];
     int bark = s->part[BARK], hard = by(strength, b.hop);
@@ -174,10 +321,11 @@ static void strike(Scene* s, int key, int strength) {      // a key, 0 to 23; Q1
     }
     s->lean.go = held(s->lean.go - scale(20 * 4096 + 70 * bark, strength), -240 * 4096, 240 * 4096);
     s->ear.go = held(s->ear.go + scale(scale(500 * 4096 + 900 * bark, strength), EARS[s->breed].takes), -3000 * 4096, 3000 * 4096);
-    s->ring.go = held(s->ring.go + (key & 1 ? -15 : 15) * strength, -40 * 4096, 40 * 4096);
+    s->ring.go = held(s->ring.go + (key & 1 ? -8 : 8) * strength, -18 * 4096, 18 * 4096);
     s->look = 9 * 4096 - key * 3205;                       // up to a high note, down to a low one
     s->alone = 0;
     for (int i = 0; i < s->waves; ++i) if (s->wave[i].age < 23) return;                       // a chord is one bark
+    trigger_burst(s, strength);
     if (s->waves == WAVES) return;
     Wave* w = &s->wave[s->waves++];
     w->age = w->far = w->before = 0;
@@ -236,11 +384,23 @@ static void move_bird(Scene* s) {
         b->vy += b->vy < 0 ? 260 * 16 : (130 * 4096 - b->vy - (b->vy >> 2)) >> 8;
         if (lands && b->vy > 36 * 4096) b->vy -= b->vy >> 6;      // it brakes before it touches the ground
         b->left = true;
-        if (b->y < 84 * 4096 && b->vy < 0) b->vy -= b->vy >> 4;
+        if (b->y < 96 * 4096 && b->vy < 0) b->vy -= b->vy >> 3;
     }
     if (b->x > 418 * 4096 && b->vx > 0) b->vx -= b->vx >> 4;
+    int prev_y = b->y;
     b->x += b->vx >> 8;
     b->y += b->vy >> 8;
+    // Keep startled bird cleanly below the "BARK" label (bottom at y=32, bird wingtip reaches ~17 px above b->y -> ceiling y=58).
+    enum { BIRD_TOP = 58 * 4096, SCREEN_TOP = 18 * 4096 };
+    if (seeks) {
+        if (b->y < SCREEN_TOP) { b->y = SCREEN_TOP; if (b->vy < 0) b->vy = 0; }
+    } else if (b->y < BIRD_TOP) {
+        if (prev_y >= BIRD_TOP) { b->y = BIRD_TOP; if (b->vy < 0) b->vy = 0; }
+        else {                                             // startled off the dog's head: glide downward so it clears BARK
+            if (b->vy < 0) b->vy = 0;
+            if (b->vy < 90 * 4096) b->vy += 2048;
+        }
+    }
     if (!s->perched && b->y >= HOME_Y) { b->y = HOME_Y; b->vy = b->vx = 0; b->flies = false; }
 }
 
@@ -277,6 +437,12 @@ static void move_waves(Scene* s) {
                 if (force > PART(.3) || s->perched) {
                     int high = by(PART(.45) + force, PART(.35) + w->key * 116);
                     int vy = -(50 * (PART(.45) + force) + 110 * high), vx = 60 * force + (s->perched ? 150 * 4096 : 0);
+                    if (s->perched) {
+                        vy = 20 * 4096;                    // swoop off the dog's head so it clears cleanly under BARK
+                    } else if (b->flies && b->y < 122 * 4096) {
+                        int room = held((b->y - 58 * 4096) >> 6, 0, 4096);
+                        vy = by(vy >> 4, room) << 4;       // taper upward kick smoothly near the ceiling
+                    }
                     if (b->flies) { b->vy = vy; b->vx += vx; }
                     else {
                         if (!b->wait) { b->wait = 28; b->flap = 0; b->on_head = s->perched; }                      // a tenth of a second
@@ -320,11 +486,28 @@ static void step(Scene* s) {                               // 1/256 of a second
     pull(&s->ear, -170 * s->ear.at - hang.still * s->ear.go - scale(4 * s->tilt.go + ((s->toss.go * 13) >> 3) + ((s->hop.go * 3) >> 1), hang.takes));
     go(&s->ear);
     s->ear.at = held(s->ear.at, -40 * 4096, 150 * 4096);
-    pull(&s->ring, -150 * s->ring.at - ((s->ring.go * 179) >> 6) - (s->tilt.go >> 5) - (s->tilt.go >> 7) - (s->hop.go >> 6) - (s->hop.go >> 8));
+    pull(&s->ring, -150 * s->ring.at - 5 * s->ring.go - (s->tilt.go >> 6) - (s->hop.go >> 7));
     go(&s->ring);
+    if (s->ring.at > PART(1.45)) { s->ring.at = PART(1.45); if (s->ring.go > 0) s->ring.go = 0; }
+    else if (s->ring.at < -PART(1.45)) { s->ring.at = -PART(1.45); if (s->ring.go < 0) s->ring.go = 0; }
     if (s->part[WAG] > PART(.02)) s->wag = (s->wag + 307 + by(461, s->part[WAG])) & 0xffff;
     s->breath = (s->breath + 107) & 0xffff;
     if (++s->clock >= 614) s->clock = 0;                   // it blinks every 2.4 seconds
+    BarkBurst* bb = &s->burst;
+    if (bb->since_bark < 512) ++bb->since_bark;
+    if (bb->since_white < 512) ++bb->since_white;
+    if (bb->count > 0) {
+        ++bb->age;
+        if (bb->pump > 0) { bb->pump -= ((bb->pump * 233) >> 12) + 1; if (bb->pump < 0) bb->pump = 0; }
+        if (bb->age < 16 || !bb->locked) {                 // track mouth through peak head toss (~62 ms), then detach forward
+            Spot m = mouth_of(s);
+            bb->lock_x = m.x;
+            bb->lock_y = m.y;
+            bb->lock_a = head_of(s).turn + DEGREES(10);
+            if (bb->age >= 16) bb->locked = true;
+        }
+        if (bb->age >= bb->dur) bb->count = 0;
+    }
     move_waves(s);
     for (int i = 0; i < TUFTS; ++i) {
         Tuft* t = &s->tuft[i];
@@ -356,7 +539,7 @@ static void add(Scene* s, Spot a, int r, Spot b, int r2, int melt) {
     s->bone[s->bones++] = o;
 }
 
-static inline int cell_of(int v, int from) { return ((v - from * 256) * 10923) >> 23; }       // Q8 to a line of the grid
+static inline int cell_of(int v, int from) { return ((v - from * 256) * 26215) >> 25; }     // Q8 to a line of the CELL=5 grid
 
 static void lay(short* depth, const Bone& b) {             // melts one bone into those there are
     int more = (b.r > b.r2 ? b.r : b.r2) + b.melt + PX(3);
@@ -387,8 +570,9 @@ static void lay(short* depth, const Bone& b) {             // melts one bone int
 }
 
 static Spot crossing(const Scene* s, int key) {            // where the line crosses this side of a cell
-    int c = key >> 1, j = 0, i = c;
-    while (i >= GRID_WIDE) { i -= GRID_WIDE; ++j; }
+    int c = key >> 1;
+    int j = (c * 4855) >> 18;                              // exact c / GRID_WIDE (54) for all c < 2268
+    int i = c - j * GRID_WIDE;
     int a = s->depth[c], b = s->depth[key & 1 ? c + 1 : c + GRID_WIDE], part = (over(away(a), away(a) + away(b)) * (CELL * 256)) >> 16;
     Spot p = {(GRID_X + i * CELL) * 256, (GRID_Y + j * CELL) * 256};
     if (key & 1) p.x += part; else p.y += part;
@@ -444,7 +628,7 @@ static void even_out(Scene* s, int n, Spot from) {         // the same line in S
         s->along[i + 1] = sum;
         a = b;
     }
-    u32 stride = ((u32)(sum >> 3) * 50840u) >> 9;          // Q20: sum * 4096 / 330
+    u32 stride = ((u32)(sum >> 3) * 52429u) >> 8;          // Q20: sum * 4096 / 160 (STEPS)
     u32 where = 0;
     int j = 0, a = first;
     for (int i = 0; i < STEPS; ++i, where += stride) {
@@ -578,8 +762,8 @@ static void grow_coat(Scene* s, const Pose& p) {           // the outline swells
     int full = by(PX(3.7), p.coat), clear = p.b->snout_r + PX(14), full_at = clear + PX(12), behind = p.hip.x + by(p.b->hip_r, PART(.6));
     int low_back = PX(GROUND - 6), low_front = PX(GROUND - 34) - by((s->paw[0].at * 3) >> 5, PART(.6));
     u32 phase = 0;
-    for (int i = 0; i < STEPS; ++i, phase += 6752u) {      // 34 puffs all round
-        Spot c = s->even[i], a = s->even[i >= 5 ? i - 5 : i + STEPS - 5], b = s->even[i < STEPS - 5 ? i + 5 : i + 5 - STEPS];
+    for (int i = 0; i < STEPS; ++i, phase += 13926u) {     // 34 puffs all round (160 steps)
+        Spot c = s->even[i], a = s->even[i >= 2 ? i - 2 : i + STEPS - 2], b = s->even[i < STEPS - 2 ? i + 2 : i + 2 - STEPS];
         int sx = c.x - p.snout.x, sy = c.y - p.snout.y, from_snout = sx > full_at || sx < -full_at ? PX(12) : length(sx, sy) - clear, from_ground = (c.x < behind ? low_back : low_front) - c.y;
         s->skin[i] = c;
         if (from_snout <= 0 || from_ground <= 0) continue;
@@ -597,12 +781,12 @@ static void grow_coat(Scene* s, const Pose& p) {           // the outline swells
 static int spare(Spot* p, int n) {                         // leaves out the spots a straight line does without; answers how many stay
     int kept = 1, from = 0;
     for (int i = 1; i < n; ++i) {                          // may i go? only if all since the last kept one lie on the line to i + 1
-        bool goes = i + 1 < n && i - from < 7;
+        bool goes = i + 1 < n && i - from < 12;
         if (goes) {
             Spot a = p[kept - 1];
             int dx = p[i + 1].x - a.x, dy = p[i + 1].y - a.y, size = length(dx, dy), ux, uy;
             unit(dx, dy, size, &ux, &uy);
-            for (int k = from + 1; k <= i && goes; ++k) goes = away(((p[k].x - a.x) * uy - (p[k].y - a.y) * ux) >> 12) < 26;                        // a tenth of a pixel
+            for (int k = from + 1; k <= i && goes; ++k) goes = away(((p[k].x - a.x) * uy - (p[k].y - a.y) * ux) >> 12) < 64;                        // a quarter of a pixel
         }
         if (!goes) { p[kept++] = p[i]; from = i; }
     }
@@ -790,7 +974,7 @@ static Spot draw_bell(Scene* s, const Pose& p) {           // and the collar; an
     line(c, collar, PX(4.5), OCHRE);
     int r = PX(5) + by(PX(8), s->part[BELL]), long_ = by(r, PART(1.7)), a = by(r, PART(.7)), b = by(r, PART(.8));
     Spot hangs = {n.x + PX(4), n.y + PX(6)};
-    Frame level = frame(hangs.x, hangs.y, 0), f = turned(level, 0, PX(-2), turn_of(s->ring.at * 60));
+    Frame level = frame(hangs.x, hangs.y, 0), f = turned(level, 0, PX(-2), turn_of(s->ring.at * 32));
     Pen& m = fresh(s, 0);
     m.to(at(f, -r, long_));
     m.cubic(at(f, -a, r), at(f, -b, 0), at(f, 0, 0));
@@ -914,26 +1098,55 @@ static void draw_grass(Scene* s) {                         // a few thick tufts,
     }
 }
 
-static void draw_barks(Scene* s, const Pose& p) {          // crescents: one small one when gentle, three big ones when not
-    static const int THINNER[3] = {4096, PART(.75), PART(.5)}, FAINTER[3] = {4096, PART(.8), PART(.6)};
+static void draw_barks(Scene* s, const Pose&) {            // single comic shout burst: 3-4 solid teardrop wedges, zero alpha blending
+    static const short CAP_FWD[7]  = {0, 2048, 3547, 4096, 3547, 2048, 0};                    // cos(+90°..-90°), Q12
+    static const short CAP_PERP[7] = {4096, 3547, 2048, 0, -2048, -3547, -4096};              // sin(+90°..-90°), Q12
+    const BarkBurst& bb = s->burst;
+    if (bb.count <= 0 || bb.age >= bb.dur) return;
     Canvas* c = &s->canvas;
-    Spot m = at(p.head, p.b->snout_x + PX(4), p.b->snout_y + PX(9));
-    int bark = s->part[BARK], many = bark < PART(.245) ? 1 : bark < PART(.595) ? 2 : 3, spread = RADIANS(.34) + by(RADIANS(.16), bark), middle = p.head.turn + DEGREES(10);
-    for (int i = 0; i < s->waves; ++i) {
-        const Wave& w = s->wave[i];
-        if (w.age >= w.life) continue;
-        int spent = over(w.age, w.life) >> 4, left = by(4096 - spent, PART(1.7)), thick = by(PX(2) + by(PX(7.5), by(bark, w.strength)), 4096 - ((spent * 3) >> 2));
-        for (int k = 0; k < many; ++k) {
-            int r = (w.far >> 4) - k * (PX(10) + by(PX(7), bark)), z = by(thick, THINNER[k]) >> 1;      // half as thick, and a rim of 0.8 more
-            if (r < PX(13)) continue;
-            Pen& q = fresh(s, 0);
-            for (int side = 1; side >= -1; side -= 2) for (int n = 0; n <= 20; n += 2) {
-                int v = (n - 10) * side, a = middle + ((spread * v * 6554) >> 16), out = r + side * (((z * (100 - v * v) * 41) >> 12) + PX(.8));
-                q.to(m.x + ((cosine(a) >> 2) * out >> 12), m.y + ((sine(a) >> 2) * out >> 12));
-            }
-            fill(c, q.p, q.n);
-            ink(c, RED, by(left < 4096 ? left : 4096, FAINTER[k]));
+    int u = over(bb.age, bb.dur) >> 4;
+    int base_glide = PX(20) + by(PX(13), s->part[BARK]);
+    int pump_scale = 4096 + by(PART(.22), bb.pump);
+    int pump_fwd = by(PX(5), bb.pump);
+    for (int i = 0; i < bb.count; ++i) {
+        const BarkRay& r = bb.ray[i];
+        int d = r.delay;
+        if (u <= d) continue;
+        int span = 4096 - by(d, PART(1.05));
+        if (u - d >= span) continue;
+        int lu = over(u - d, span) >> 4;
+        int a = bb.lock_a + by(r.a_off, PART(.95) + by(PART(.09), lu));
+        int pop = lu < PART(.13) ? PART(.48) + by(PART(.52), (lu * 7884) >> 10) : 4096;
+        if (pop > 4096) pop = 4096;
+        int shrink = 4096;
+        if (lu >= PART(.42)) {
+            int rem = 4096 - lu;
+            int sh = (rem * 7060) >> 12;
+            if (sh > 4096) sh = 4096;
+            shrink = sh + by(4096 - sh, by(sh, PART(.18)));                                   // smooth ~sh^0.86 taper
         }
+        int sc = by(by(pop, shrink), pump_scale);
+        int len = by(r.len, sc);
+        int w = by(r.w, sc);
+        if (len < PX(1.5) || w < PX(.7)) continue;
+        int r1 = r.start_off + by(r.len, pop) + by(by(base_glide, r.glide_mult), lu) + pump_fwd;
+        int r0 = r1 - len;
+        int fx = cosine(a), fy = sine(a);
+        int px = -fy, py = fx;
+        int x0 = bb.lock_x + ((r0 * fx + 8192) >> 14), y0 = bb.lock_y + ((r0 * fy + 8192) >> 14);
+        int x1 = bb.lock_x + ((r1 * fx + 8192) >> 14), y1 = bb.lock_y + ((r1 * fy + 8192) >> 14);
+        Pen& q = fresh(s, 0);
+        q.to(x0, y0);
+        for (int k = 0; k < 7; ++k) {
+            int fw = by(w, CAP_FWD[k]), sp = by(w, CAP_PERP[k]);
+            q.to(x1 + ((fw * fx + sp * px + 8192) >> 14), y1 + ((fw * fy + sp * py + 8192) >> 14));
+        }
+        u32 col;
+        if (r.is_white && (lu < PART(.18) || bb.pump > PART(.55))) col = PALE;
+        else if (lu < PART(.64)) col = RED;
+        else if (lu < PART(.86)) col = RED_DEEP;
+        else col = RED_MID;
+        fill_ink(c, q.p, q.n, col);
     }
 }
 
@@ -1016,19 +1229,12 @@ static void draw_names(Scene* s, const Pose& p, Spot bell, bool shift) {        
         bar(c, PX(127), PX(77), x + 256, PX(79));
         if (end > PX(79)) bar(c, x - 256, PX(77), x + 256, end);
         ink(c, BLUE_LOW);
-        text(c, 86, 73, "FUZZ", LABEL);
-        ink(c, BLUE);
+        draw_stamp(c, &s->label[0], BLUE);
     }
-    text(c, 34, 147, "WAG", LABEL);
-    ink(c, GREY);
-    // how hard it barks, as String shows IMP TYPE: a line beside the name, red up to the value
-    enum { TOP = 21, END = 104 };
-    int level = PX(END) - by(PX(END - TOP), s->part[BARK]);
-    bar(c, PX(452), PX(TOP), PX(454), level);
-    ink(c, MAUVE_LOW);
-    text(c, 440 - ((text(c, 0, 0, "BARK", LABEL, false) + 128) >> 8), TOP, "BARK", LABEL);
-    bar(c, PX(452), level, PX(454), PX(END));
-    ink(c, RED);
+    draw_stamp(c, &s->label[1], GREY);
+    // BARK bar is drawn directly onto the display canvas via op1f_paint_box in ridge.cpp
+    // so bands 1..6 don't stretch across empty space from x=86 to x=454!
+    draw_stamp(c, &s->label[2], RED);
     int x = (bell.x + PX(9) + 128) & ~255;                 // from the bell's side, below it, to its name
     if (x > PX(272)) x = PX(272);
     int from = bell.y + PX(13) + by(PX(8), s->part[BELL]);
@@ -1036,8 +1242,7 @@ static void draw_names(Scene* s, const Pose& p, Spot bell, bool shift) {        
     bar(c, x - 256, from, x + 256, PX(161));
     bar(c, x - 256, PX(159), PX(283), PX(161));
     ink(c, OCHRE_LOW);
-    text(c, 288, 155, "BELL", LABEL);
-    ink(c, OCHRE);
+    draw_stamp(c, &s->label[3], OCHRE);
 }
 
 static void shape_dog(Scene* s) {
@@ -1047,11 +1252,22 @@ static void shape_dog(Scene* s) {
     int n = outline(s);
     s->spots = 0;
     if (n <= 8) return;
-    even_out(s, n, at(p.head, p.b->snout_x + p.b->snout_r, p.b->snout_y));
-    grow_coat(s, p);
+    int count;
+    if (p.coat < PART(.02) && n <= STEPS) {                // bare coat (FUZZ=0 default): skip even_out() & grow_coat() completely!
+        for (int i = 0; i < n; ++i) {
+            Spot a = s->raw[i], b = s->raw[i + 1 < n ? i + 1 : 0];
+            s->skin[i].x = (a.x + b.x) >> 1;
+            s->skin[i].y = (a.y + b.y) >> 1;
+        }
+        count = n;
+    } else {
+        even_out(s, n, at(p.head, p.b->snout_x + p.b->snout_r, p.b->snout_y));
+        grow_coat(s, p);
+        count = STEPS;
+    }
     int x = line_to(*p.b), high = PX(GROUND);              // the skin just under the line: between its spots too, as the back slopes
-    for (int i = 0; i < STEPS; ++i) {
-        Spot a = s->skin[i], b = s->skin[i + 1 < STEPS ? i + 1 : 0];
+    for (int i = 0; i < count; ++i) {
+        Spot a = s->skin[i], b = s->skin[i + 1 < count ? i + 1 : 0];
         if (away(a.x - x) > PX(12)) continue;
         for (int k = 0; k < 4096; k += 512) {              // one beside it counts as so much lower
             int aside = away(between(a.x, b.x, k) - x) - 256, y = between(a.y, b.y, k) + (aside > 0 ? aside : 0);
@@ -1059,28 +1275,46 @@ static void shape_dog(Scene* s) {
         }
     }
     s->over_back = high;
-    s->spots = spare(s->skin, STEPS);
+    s->spots = spare(s->skin, count);
 }
 
-static void draw_behind(Scene* s) {                        // all up to the body
+static void draw_stage0(Scene* s) {                        // Stage 0: shape_dog + clear dirty 16x16 tiles + grass + tail + far legs + body fill
+    shape_dog(s);
     Canvas* c = &s->canvas;
     const Pose& p = s->pose;
-    word* clear = (word*)(void*)c->picture;
-    for (u32 i = 0; i < (u32)(TALL * WIDE / 2); ++i) clear[i] = (u32)NIGHT | (u32)NIGHT << 16;
+    int buf = paint_index(c);
+    const u32 night2 = (u32)NIGHT | (u32)NIGHT << 16;
+    for (int b = 0; b < BANDS; ++b) {
+        u32 m = c->tiles[buf][b];
+        if (!m) continue;
+        c->tiles[buf][b] = 0u;
+        int y0 = b * BAND_H;
+        while (m) {
+            int t0 = ctz32(m);
+            int len = ctz32(~(m >> t0));
+            m &= ~(((1u << len) - 1u) << t0);
+            int x0 = t0 << 4;
+            int w_words = len << 3;                        // len * 16 pixels / 2 pixels per u32 word
+            for (int r = 0; r < BAND_H; ++r) {
+                word* dst = (word*)(void*)(c->picture + (y0 + r) * WIDE + x0);
+                for (int k = 0; k < w_words; ++k) dst[k] = night2;
+            }
+        }
+    }
     u32 skin = COAT[(p.coat * 7 + 2048) >> 12];
     draw_grass(s);
-    draw_far_legs(s, p);
     draw_tail(s, p, skin);
-    if (!s->spots) return;
-    fill(c, s->skin, s->spots);
-    ink(c, skin);
-    strokes(c, s->skin, s->spots, true, PX(2));
-    ink(c, BLUE);
+    draw_far_legs(s, p);
+    if (s->spots) fill_ink(c, s->skin, s->spots, skin);
 }
 
-static void draw_before(Scene* s, bool shift) {            // and all on it
+static void draw_stage1(Scene* s, bool shift) {            // Stage 1: body outline + features + barks + bird + labels + flip
     Canvas* c = &s->canvas;
     const Pose& p = s->pose;
+    if (s->spots) {
+        strokes(c, s->skin, s->spots, true, PX(2));
+        ink(c, BLUE);
+    }
     draw_locks(s, p);
     draw_eye(s, p);
     if (p.b->brick) draw_muzzle(s, p); else draw_mouth(s, p);
@@ -1093,13 +1327,55 @@ static void draw_before(Scene* s, bool shift) {            // and all on it
     draw_names(s, p, bell, shift);
 }
 
-// A picture is much work for one frame of the unit's, so it is made in three: move_scene() and this one, then this one twice
-// more. What is shown meanwhile is the picture before. Answers whether one is done.
+static inline u32 rotl32(u32 v, int n) { return (v << n) | (v >> (32 - n)); }
+
+// Fast lossless 32-bit tile hash + exact all-NIGHT detector (returns 0 iff all 256 pixels of the 16x16 tile equal NIGHT).
+static u32 tile_sig(const u16* pic, int tx, int b) {
+    const u32 night2 = (u32)NIGHT | ((u32)NIGHT << 16);
+    u32 h1 = 0x811c9dc5u, h2 = 0x9e3779b9u, diff = 0u;
+    const u16* p = pic + (b * BAND_H) * WIDE + (tx << 4);
+    for (int r = 0; r < BAND_H; ++r, p += WIDE) {
+        const word* w = (const word*)(const void*)p;
+        u32 v0 = w[0], v1 = w[1], v2 = w[2], v3 = w[3];
+        u32 v4 = w[4], v5 = w[5], v6 = w[6], v7 = w[7];
+        diff |= (v0 ^ night2) | (v1 ^ night2) | (v2 ^ night2) | (v3 ^ night2)
+              | (v4 ^ night2) | (v5 ^ night2) | (v6 ^ night2) | (v7 ^ night2);
+        u32 r0 = v0 + rotl32(v1, 7) + rotl32(v2, 13) + rotl32(v3, 21);
+        u32 r1 = v4 + rotl32(v5, 9) + rotl32(v6, 17) + rotl32(v7, 25);
+        h1 = (rotl32(h1, 5) ^ r0) * 0x85ebca6bu;
+        h2 = (rotl32(h2, 7) + r1) * 0xc2b2ae35u;
+    }
+    if (!diff) return 0u;
+    u32 h = (h1 ^ rotl32(h2, 11)) * 0x27d4eb2du;
+    h ^= h >> 15;
+    return h ? h : 1u;
+}
+
+// Compute tile signatures once per completed picture (prunes any all-NIGHT tiles out of `tiles[sb]`).
+static inline void hash_shown_tiles(Scene* s) {
+    if (s->hashed_id == s->pic_id) return;
+    s->hashed_id = s->pic_id;
+    const u16* pic = shown(&s->canvas);
+    int sb = shown_index(&s->canvas);
+    for (int b = 0; b < BANDS; ++b) {
+        u32 m = s->canvas.tiles[sb][b], live = 0u;
+        while (m) {
+            int tx = ctz32(m);
+            m &= m - 1u;
+            u32 sig = tile_sig(pic, tx, b);
+            s->pic_sig[b][tx] = sig;
+            if (sig) live |= (1u << tx);
+        }
+        s->canvas.tiles[sb][b] = live;
+    }
+}
+
+// Balanced 2-stage render (30 fps at 60 Hz display refresh, paired with op1f_page_hold 16x16 changed-tile diff blit!).
 static bool draw_some(Scene* s, bool shift) {
-    if (s->stage == 0) { shape_dog(s); s->stage = 1; return false; }
-    if (s->stage == 1) { draw_behind(s); s->stage = 2; return false; }
-    draw_before(s, shift);
+    if (s->stage == 0) { draw_stage0(s); s->stage = 1; return false; }
+    draw_stage1(s, shift);
     turn_over(&s->canvas);
+    s->pic_id++;
     s->stage = 0;
     return true;
 }

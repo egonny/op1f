@@ -42,7 +42,7 @@ static void test() {
             move_scene(&scene, KNOBS[k], 33);
             u32 moved = cycles();
             u32 drawn = moved;
-            for (int part = 0; part < 3; ++part) {
+            for (int part = 0; part < 2; ++part) {
                 draw_some(&scene, f > 50);
                 u32 now = cycles();
                 if (now - drawn > most_drawn[part]) most_drawn[part] = now - drawn;

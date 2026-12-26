@@ -1,5 +1,32 @@
 #include "ridge_sound.h"
 #include <cstring>
-extern "C" void note(unsigned step,int vel,int blocks,int off,int* out){ static ridge::Voice v; memset(&v,0,sizeof v); for(int b=0;b<blocks;++b) ridge::render(&v,step,vel<<24,b==0,b==off,out+128*b); }
-extern "C" void fld(const int* y,int n,int* o){ for(int i=0;i<n;++i) o[i]=ridge::field(y[i]); }
-extern "C" void rod(unsigned inc,int n,int amp,int* o){ ridge::Part p={0,amp,1,0,ridge::turn_of(inc)}; for(int i=0;i<n;++i)o[i]=0; ridge::swing_part(&p,o,n,0,5); }
+using namespace ridge;
+extern "C" {
+void note(u32 step, int vel, int blocks, int off, int* out) {
+    Voice v; std::memset(&v, 0, sizeof v);
+    for (int b = 0; b < blocks; ++b)
+        render(&v, step, vel << 24, b == 0, b == off, out + b * ROD_FRAMES);
+}
+void note_ex(u32 step, int vel, int blocks, int off, int breed, int fuzz, int bell, int wag, int bark, int human, int* outL, int* outR) {
+    Voice v; std::memset(&v, 0, sizeof v);
+    WagLfo lfo = { 0u, 32767, 32767 };
+    Params p = { fuzz, bell, wag, bark, breed, human };
+    for (int b = 0; b < blocks; ++b) {
+        if (wag > 0) step_wag(&lfo, wag, breed);
+        render(&v, step, vel << 24, b == 0, b == off, p, wag > 0 ? &lfo : 0, outL + b * ROD_FRAMES, outR ? outR + b * ROD_FRAMES : 0);
+    }
+}
+// Render a sequence of re-strikes on a single persistent Voice (tests in-place tine re-strike + damper release!)
+void restrike_seq(u32 step, int vel, int n_strikes, int period_blocks, int hold_blocks, int breed, int fuzz, int bell, int bark, int human, int* outL) {
+    Voice v; std::memset(&v, 0, sizeof v);
+    Params p = { fuzz, bell, 0, bark, breed, human };
+    int total = n_strikes * period_blocks + hold_blocks + 300;
+    for (int b = 0; b < total; ++b) {
+        bool beg = (b < n_strikes * period_blocks) && ((b % period_blocks) == 0);
+        bool end = (hold_blocks < period_blocks) && (b < n_strikes * period_blocks) && ((b % period_blocks) == hold_blocks);
+        if (b == n_strikes * period_blocks + hold_blocks) end = true;
+        render(&v, step, vel << 24, beg, end, p, 0, outL + b * ROD_FRAMES, 0);
+    }
+}
+int voice_bytes() { return (int)sizeof(Voice); }
+}
