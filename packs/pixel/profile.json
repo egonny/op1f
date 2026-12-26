@@ -1,0 +1,209 @@
+{
+  "schema": 2,
+  "id": "op1f-1.7.3-pixel",
+  "device": "OP-1 Field",
+  "firmware_version": "1.7.3+0",
+  "cpu": "bf703",
+  "about": [
+    "Adds a fourth 'pixel' option (USB 1.1 Full-Speed, 48 kHz, 16-bit, 2-channel stereo) to Shift + COM -> T1 -> system -> usb mode on OS 1.7.3+0.",
+    "Matches the EP-133 wire format (Full-Speed bInterval=1, 48000 Hz, 16-bit PCM, wMaxPacketSize=196) using TE's built-in polyphase sinc resampler in usb_audio.cpp, fixing Pixel AoC High-Speed 44.1 kHz capture rejection, 2x feedback mismatch, 44.1 kHz capture dejitter underruns, and 32-bit/44.1 kHz playback noise while keeping 2ch/8ch/10ch High-Speed audio and High-Speed Disk/MTP untouched."
+  ],
+  "stock_sha256": "d134eb1ac7ad88e8370d988329cd5d7419f016005b1d269034f9cf7166fad0ec",
+  "stock_bytes": 2079016,
+  "module_base": "0x8d2e4234",
+  "reserved_bytes": 2097152,
+  "patches": [
+    {
+      "address": "0x8c0d42c0",
+      "length": 8,
+      "sum": "0xed2aa3e8",
+      "group": "pixel",
+      "name": "SystemPrefsCtl constructor: store of usb_mode max value (2) into PrefsItem::init stack argument."
+    },
+    {
+      "address": "0x8c0d4ca4",
+      "length": 8,
+      "sum": "0xd9b8a79d",
+      "group": "pixel",
+      "name": "SystemPrefsCtl label refresh: load of string base for usb_mode row 5 ('10 ch' branch, reached for values >= 2)."
+    },
+    {
+      "address": "0x8d4e4c20",
+      "length": 8,
+      "sum": "0x36a4da41",
+      "group": "pixel",
+      "name": "smx_usb.cpp USB device init: channel-count dispatch right after loading usb_mode into R1."
+    },
+    {
+      "address": "0x8d4e4ee0",
+      "length": 8,
+      "sum": "0xa0488239",
+      "group": "pixel",
+      "name": "smx_usb.cpp USB host init: load of usb_mode into R0 before channel-count dispatch."
+    },
+    {
+      "address": "0x8c090272",
+      "length": 8,
+      "sum": "0xf3157329",
+      "group": "pixel",
+      "name": "smxUSBD-Blackfin7 USB_POWER init: store of HSEN-enabled byte to 0x200d0001 right before SOFTCONN."
+    },
+    {
+      "address": "0x8d4e7d78",
+      "length": 8,
+      "sum": "0xf413ec11",
+      "group": "pixel",
+      "name": "usb_audio.cpp device init: call to smxUSBD set_audio_format(in_ch, out_ch, in_bits, out_bits)."
+    },
+    {
+      "address": "0x8d4e7a74",
+      "length": 8,
+      "sum": "0x87d26bd2",
+      "group": "pixel",
+      "name": "usb_audio.cpp speaker RX callback: bytes-to-samples divide before 44..45 sample count bounds check."
+    },
+    {
+      "address": "0x8d4e77a8",
+      "length": 8,
+      "sum": "0xc26a97c5",
+      "group": "pixel",
+      "name": "usb_audio.cpp speaker RX copy prologue: copies USB speaker packet into L2 RX ring 0x08006480."
+    },
+    {
+      "address": "0x8d4e84b6",
+      "length": 8,
+      "sum": "0x0a7114e0",
+      "group": "pixel",
+      "name": "usb_audio.cpp mic TX start: load of Q28 TX resampler ratio (0x10000000) before store to [0x8401df04]."
+    },
+    {
+      "address": "0x8d4e78c0",
+      "length": 8,
+      "sum": "0x2feb443b",
+      "group": "pixel",
+      "name": "usb_audio.cpp mic TX copy prologue: reads L2 TX ring 0x08007480 and submits USB mic packet."
+    },
+    {
+      "address": "0x8d4e8386",
+      "length": 8,
+      "sum": "0xae023d7e",
+      "group": "pixel",
+      "name": "usb_audio.cpp speaker RX start: store of RX ring latency offset (64) to [0x8401df20]."
+    },
+    {
+      "address": "0x8d4e7a5a",
+      "length": 8,
+      "sum": "0xaa46524a",
+      "group": "pixel",
+      "name": "usb_audio.cpp speaker RX callback: load of 80000-cycle (0.200 ms) arrival jitter reset threshold."
+    },
+    {
+      "address": "0x8d4e7b84",
+      "length": 8,
+      "sum": "0xaa46524a",
+      "group": "pixel",
+      "name": "usb_audio.cpp mic TX callback: load of 80000-cycle (0.200 ms) arrival jitter reset threshold."
+    }
+  ],
+  "image": [],
+  "tables": [
+    {
+      "file": "pixel_table.s",
+      "part": "pixel",
+      "symbol": "op1f_boot_table",
+      "entries": [
+        {
+          "address": "0x8c0d42c0",
+          "form": "jump",
+          "target": "op1f_pixel_usb_max",
+          "room": "op1f_pixel_usb_max_room",
+          "copies": 8,
+          "does": "Raises usb_mode maximum from 2 to 3 so 'pixel' appears as the fourth option in Shift+COM->T1->system."
+        },
+        {
+          "address": "0x8c0d4ca4",
+          "form": "jump",
+          "target": "op1f_pixel_label",
+          "room": "op1f_pixel_label_room",
+          "copies": 8,
+          "does": "Displays 'pixel' on row 5 of Shift+COM->T1->system when usb_mode is 3, else falls through to '10 ch'."
+        },
+        {
+          "address": "0x8d4e4c20",
+          "form": "jump",
+          "target": "op1f_pixel_dev_mode",
+          "room": "op1f_pixel_dev_mode_room",
+          "copies": 14,
+          "sum": "0xab9041f2",
+          "does": "Maps usb_mode 3 to 2-channel stereo during USB device initialization."
+        },
+        {
+          "address": "0x8d4e4ee0",
+          "form": "jump",
+          "target": "op1f_pixel_host_mode",
+          "does": "Loads usb_mode into R0 and maps mode 3 to 2-channel stereo during USB host initialization."
+        },
+        {
+          "address": "0x8c090272",
+          "form": "jump",
+          "target": "op1f_pixel_hsen",
+          "room": "op1f_pixel_hsen_room",
+          "copies": 8,
+          "does": "Clears HSEN (USB 1.1 Full-Speed) when usb_mode is 3 and the active USB device mode is pure Audio."
+        },
+        {
+          "address": "0x8d4e7d78",
+          "form": "jump",
+          "target": "op1f_pixel_set_fmt",
+          "does": "Configures 16-bit, 48000 Hz, wMaxPacketSize=196 in pixel mode, or restores 32-bit 44100 Hz in stock modes."
+        },
+        {
+          "address": "0x8d4e7a74",
+          "form": "jump",
+          "target": "op1f_pixel_rx_pkt",
+          "does": "Uses 16-bit frame size (4 B/frame) and 46..50 sample bounds in speaker RX callback when in pixel mode."
+        },
+        {
+          "address": "0x8d4e77a8",
+          "form": "jump",
+          "target": "op1f_pixel_rx_copy",
+          "room": "op1f_pixel_rx_copy_room",
+          "copies": 8,
+          "does": "Converts incoming 16-bit stereo USB speaker samples to 32-bit Q31 in L2 RX ring when in pixel mode."
+        },
+        {
+          "address": "0x8d4e84b6",
+          "form": "jump",
+          "target": "op1f_pixel_mic_start",
+          "does": "Sets TX polyphase resampler ratio to 44100/48000 (0x0eb33330) and halves initial zero-packet size to 192 B in pixel mode."
+        },
+        {
+          "address": "0x8d4e78c0",
+          "form": "jump",
+          "target": "op1f_pixel_tx_copy",
+          "room": "op1f_pixel_tx_copy_room",
+          "copies": 8,
+          "does": "Allows 46..50 samples/ms and converts 32-bit Q31 L2 TX ring samples to 16-bit stereo USB mic packets in pixel mode."
+        },
+        {
+          "address": "0x8d4e8386",
+          "form": "jump",
+          "target": "op1f_pixel_rx_latency",
+          "does": "Raises RX ring latency offset [0x8401df20] from 64 to 112 samples at 48 kHz so the 16-tap polyphase FIR resampler never underruns."
+        },
+        {
+          "address": "0x8d4e7a5a",
+          "form": "jump",
+          "target": "op1f_pixel_rx_jitter",
+          "does": "Widens speaker RX packet-arrival jitter reset threshold from 0.200 ms to 0.900 ms in pixel mode to prevent false Full-Speed mute resets."
+        },
+        {
+          "address": "0x8d4e7b84",
+          "form": "jump",
+          "target": "op1f_pixel_tx_jitter",
+          "does": "Widens mic TX packet-arrival jitter reset threshold from 0.200 ms to 0.900 ms in pixel mode to prevent false Full-Speed resync resets."
+        }
+      ]
+    }
+  ]
+}

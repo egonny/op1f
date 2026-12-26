@@ -1,0 +1,19 @@
+{
+  "about": "Adds a 'pixel' USB 1.1 Full-Speed 48 kHz 16-bit 2-channel audio mode to Shift + COM -> T1 -> system -> usb mode (using TE's built-in polyphase resampler) so USB audio in and out work cleanly with Google Pixel AoC while keeping High-Speed 44.1 kHz 32-bit 2ch/8ch/10ch audio and High-Speed Disk/MTP intact.",
+  "name": "pixel",
+  "version": 1,
+  "interface": 1,
+  "build": "pixel",
+  "sources": [
+    "pixel.s",
+    "pixel_table.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
