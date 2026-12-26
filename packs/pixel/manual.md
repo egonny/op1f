@@ -1,21 +1,17 @@
 # pixel
 
-USB 1.1 Full-Speed 48 kHz 16-bit stereo USB audio mode for Google Pixel phones and other Android hosts. Stock 2 ch, 8 ch, and 10 ch High-Speed modes and Disk/MTP stay untouched.
+Fixes USB audio in and out on Google Pixel phones (and other picky Android hosts) by adding a **pixel** USB audio mode.
 
-## Enable pixel mode
+## Enable
 
-`shift` + `COM`, then `T1`
+`shift` + `COM`, `T1`, **system**
 
-Open **system**, scroll to **usb mode**, and pick **pixel**.
+Scroll to **usb mode** and select **pixel**. Your choice is saved across reboots.
 
-> Your choice is saved across reboots.
+Switch back to **2 ch**, **8 ch**, or **10 ch** anytime for stock High-Speed 44.1 kHz 32-bit audio (no reboot needed). Disk mode and MTP stay High-Speed either way.
 
-## Switch back to stock audio
+## Why this is needed
 
-Open `shift` + `COM`, `T1`, **system**, and change **usb mode** back to **2 ch**, **8 ch**, or **10 ch**.
+Stock OP-1 Field USB audio runs at High-Speed 44.1 kHz 32-bit, which Google Pixel's audio DSP rejects on capture and misreads feedback on, leaving audio crackly or dead.
 
-Stock High-Speed 44.1 kHz 32-bit USB audio is restored immediately without rebooting.
-
-## Disk mode and MTP
-
-Disk mode and MTP stay High-Speed (480 Mbps) even while **pixel** mode is selected.
+**pixel** mode switches USB audio to Full-Speed 48 kHz 16-bit stereo (matching the EP-133) using the OP-1 Field's built-in resampler.
