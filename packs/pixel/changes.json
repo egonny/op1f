@@ -1,0 +1,12 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-26",
+      "items": [
+        "Adds a 'pixel' USB audio mode (USB 1.1 Full-Speed, 48 kHz, 16-bit, 2-channel stereo) under Shift+COM -> T1 -> system -> usb mode.",
+        "Fixes Google Pixel AoC USB audio in and out while keeping stock 2ch/8ch/10ch High-Speed 44.1 kHz 32-bit audio and High-Speed Disk/MTP intact."
+      ]
+    }
+  ]
+}

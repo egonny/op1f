@@ -31,6 +31,8 @@ The built pack is written to `packs/pixel/out/pixel.pack`.
 
 ## Install & Use
 
+See [manual.md](manual.md) for the on-device guide.
+
 1. Copy `packs/pixel/out/pixel.pack` to `/packs/pixel.pack` on the OP-1 Field (via Disk/MTP mode with `open-field` installed).
 2. Reboot the OP-1 Field.
 3. Open **`Shift + COM → T1 (system) → usb mode`** and select **`pixel`**.
