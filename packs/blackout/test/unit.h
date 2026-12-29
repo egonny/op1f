@@ -23,7 +23,7 @@ static std::vector<Sound> sounds;
 static std::map<std::string, std::string> files;
 static std::string said;
 static double now_us, next_pulse, next_frame, pulse_length = 500000.0 / 96, frame_length = 1e6 / 60;
-static unsigned ticks, pulse, jumped, frames, disk, clock_kind, writes;
+static unsigned ticks, pulse, jumped, frames, disk, clock_kind, writes, side;                             // side: whose clock and keys, 0 the synth's, 1 the drums'
 static bool shift, up = true, hold_asked, in_frame, talk;
 static int whole_left = 3, bad_frames, bad_paints, wrong_ends;
 static unsigned short canvas[2][480 * 224];
@@ -45,7 +45,7 @@ static unsigned word(unsigned at) {                        // what the pack read
 
 static void tick_once() {
     Op1fTick t = {};
-    t.bytes = 32; t.pulse = pulse; t.count = ticks++; t.tempo = 12000; t.us = (unsigned)pulse_length; t.clock = clock_kind; t.jumped = jumped;
+    t.bytes = 32; t.pulse = pulse; t.count = ticks++; t.tempo = 12000; t.us = (unsigned)pulse_length; t.clock = clock_kind; t.jumped = jumped; t.host = side;
     jumped = 0;
     pulse = (pulse + 1) % 48;
     blackout_tick(&t);
@@ -110,7 +110,7 @@ static void turn(int knob, int clicks) { for (int i = 0; i < abs(clicks); ++i) {
 
 static void note(bool is_down, int key, int velocity = 100, int octave = 53) {                           // key 0 to 23
     Op1fKey e = {};
-    e.bytes = 32; e.what = is_down ? OP1F_DOWN : OP1F_UP; e.key = key; e.note = key + octave; e.velocity = is_down ? velocity : 0; e.shift = shift;
+    e.bytes = 32; e.what = is_down ? OP1F_DOWN : OP1F_UP; e.key = key; e.note = key + octave; e.velocity = is_down ? velocity : 0; e.shift = shift; e.host = side;
     if (!blackout_key(&e)) printf("  a key was not taken\n");
 }
 static void hit(int key, double ms = 60, int velocity = 100) { note(true, key, velocity); pass(ms); note(false, key); }

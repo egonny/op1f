@@ -12,3 +12,8 @@ test/unit
 test/unit.dSYM/
 test/film
 test/*.rgb
+test/still
+
+# Mock-ups: only the SVGs are kept
+writeup/animated/
+writeup/still/*.png

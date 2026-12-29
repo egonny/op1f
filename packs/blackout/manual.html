@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>blackout</title>
+<style>
+:root { --blue: #1f2a44; --ochre: #ab8a56; --grey: #8d9292; --orange: #e2512f; --line: #0f0e12; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #e9e9e7; color: var(--line); font: 300 15.5px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.spread { width: 1240px; height: 430px; margin: 24px auto; background: #fff; display: flex; overflow: hidden; }
+.page { width: 620px; height: 430px; padding: 17px 24px; position: relative; }
+.page + .page { border-left: 1px solid #8a8a8a; }
+h1, h2 { font-weight: 300; font-size: 25px; line-height: 28px; letter-spacing: -.4px; }
+p + p, p + ul, ul + p { margin-top: 18px; }
+ul { list-style: none; padding: 0; }
+li { padding-left: 11px; text-indent: -11px; }
+li::before { content: "• "; }
+img { display: block; width: 100%; }
+/* the page of a sequencer: its name, the knobs, the key it is under, the screen */
+.big { position: absolute; left: 24px; bottom: 17px; width: 572px; }
+.knobs { position: absolute; top: 18px; left: 310px; display: grid; grid-template-columns: 146px 140px; grid-auto-rows: 18px; }
+.knob { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.knob svg { width: 14px; height: 14px; flex: none; }
+.keys { position: absolute; top: 96px; left: 24px; display: flex; gap: 10px; }
+.keys svg { width: 38px; height: 38px; }
+.shifted { position: absolute; top: 113px; left: 456px; border: 1px solid; border-radius: 3px; padding: 0 7px; line-height: 17px; }
+/* a page of two screens with the words at their side */
+.row { display: flex; gap: 18px; height: 189px; }
+.row + .row { margin-top: 18px; }
+.row img { width: 390px; height: 182px; flex: none; }
+.row p { font-size: 14.5px; line-height: 17px; }
+.row p + p { margin-top: 12px; }
+.columns { position: absolute; top: 150px; left: 24px; right: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.b { color: #3d6087; } .o { color: #9a7440; } .g { color: #7d8283; } .r { color: var(--orange); }
+@media print { body { background: #fff; } .spread { margin: 0; break-after: page; } @page { size: 1240px 430px; margin: 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="knob"><path d="M4 0h6l1 9H3z"/><path d="M1 10.5h12V13H1z"/></g>
+    <g id="cap" fill="none" stroke="#0f0e12"><rect x="1" y="1" width="36" height="36" rx="2.5" stroke-width="1.8"/><circle cx="19" cy="19" r="15"/></g>
+  </defs>
+</svg>
+
+<section class="spread">
+  <div class="page">
+    <h1>blackout</h1>
+    <div class="knobs">
+      <span class="knob"><svg viewBox="0 0 14 14" fill="#1f2a44"><use href="#knob"/></svg>move play line</span><span class="knob"><svg viewBox="0 0 14 14" fill="#1f2a44"><use href="#knob"/></svg>grid</span>
+      <span class="knob"><svg viewBox="0 0 14 14" fill="#ab8a56"><use href="#knob"/></svg>swing</span><span></span>
+      <span class="knob"><svg viewBox="0 0 14 14" fill="#8d9292"><use href="#knob"/></svg>loop length</span><span class="knob"><svg viewBox="0 0 14 14" fill="#8d9292"><use href="#knob"/></svg>double loop</span>
+      <span class="knob"><svg viewBox="0 0 14 14" fill="#e2512f"><use href="#knob"/></svg>hold</span>
+    </div>
+    <div class="keys"><svg viewBox="0 0 38 38"><use href="#cap"/><circle cx="12.5" cy="20.5" r="1.4"/><circle cx="17" cy="16.5" r="1.4"/><circle cx="21.5" cy="20.5" r="1.4"/><circle cx="26" cy="20.5" r="1.4"/></svg></div>
+    <span class="shifted">shifted</span>
+    <img class="big" src="pictures/blackout.svg" alt="a loop of four sounds playing">
+  </div>
+  <div class="page">
+    <h2>birds on a wire</h2>
+    <div class="keys">
+      <svg viewBox="0 0 38 38"><use href="#cap"/><circle cx="19" cy="19" r="5"/></svg>
+      <svg viewBox="0 0 38 38"><use href="#cap"/><path d="M15 13l10 6-10 6z"/></svg>
+      <svg viewBox="0 0 38 38"><use href="#cap"/><path d="M14.5 14.5h9v9h-9z"/></svg>
+    </div>
+    <div class="columns">
+      <div>
+        <p>blackout is a loop you play into. every sound gets a wire, every note is a bird on it. a bigger bird is a harder hit.</p>
+        <p>press shift and the sequencer key, turn blue to blackout, then press the sequencer key again to enable.</p>
+        <p>synth and drum each have a loop of their own, with room for 1024 notes. both are kept when you turn the unit off.</p>
+      </div>
+      <div>
+        <ul>
+          <li>amber is what sounds now.</li>
+          <li>red is being recorded.</li>
+          <li>blue is being erased or snapped.</li>
+        </ul>
+        <p>bottom right is where you are: bar, beat, step.</p>
+        <p>with hold on, the loop plays on when you leave the page. with hold off it stops, and then plays for as long as you hold a key.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="spread">
+  <div class="page">
+    <div class="row"><img src="pictures/count-in.svg" alt="the count-in"><div>
+      <p>record.</p>
+      <p>press record, then play: four clicks and you are in. or press record and just start playing.</p>
+      <p>the click follows the metronome on the tempo screen.</p></div></div>
+    <div class="row"><img src="pictures/record.svg" alt="a note being recorded"><div>
+      <p>overdub.</p>
+      <p>the loop goes round and takes more on top. press record to drop out and in again while it plays.</p>
+      <p>notes land on the grid. choose free to keep them as played.</p></div></div>
+  </div>
+  <div class="page">
+    <div class="row"><img src="pictures/length.svg" alt="shift held: double"><div>
+      <p>loop length.</p>
+      <p>turn gray for 1 to 8 bars.</p>
+      <p>hold shift and turn gray to double the loop, notes and all.</p></div></div>
+    <div class="row"><img src="pictures/snap.svg" alt="a sound being snapped"><div>
+      <p>snap.</p>
+      <p>a new grid only counts for what you play next. to move what is there, hold blue in and press a key.</p>
+      <p>stopped, the whole sound snaps. playing, only what passes.</p></div></div>
+  </div>
+</section>
+
+<section class="spread">
+  <div class="page">
+    <div class="row"><img src="pictures/erase.svg" alt="a sound being erased"><div>
+      <p>erase.</p>
+      <p>hold lift and a key while playing: that sound goes as it passes.</p>
+      <p>stopped, a tap takes the note at the play line. hold the key to clear the whole sound.</p></div></div>
+    <div class="row"><img src="pictures/dark.svg" alt="all birds leaving in the dark"><div>
+      <p>blackout.</p>
+      <p>hold shift and lift until the lights go out. everything is erased.</p>
+      <p>pro-tip: shift and the left arrow brings it all back.</p></div></div>
+  </div>
+  <div class="page">
+    <div class="row"><img src="pictures/chords.svg" alt="chords on the synth"><div>
+      <p>long notes.</p>
+      <p>on a synth the wire is lit for as long as a note is held.</p>
+      <p>keys struck together stay together on the grid. lift takes them out one by one.</p></div></div>
+    <div class="row"><img src="pictures/many.svg" alt="many sounds, one opened"><div>
+      <p>many sounds.</p>
+      <p>above eight sounds the birds become dots. the sound you played last opens up.</p>
+      <p>note: loop full means there is no room for more notes.</p></div></div>
+  </div>
+</section>
+
+<section class="spread">
+  <div class="page">
+    <div class="row"><img src="pictures/play-along.svg" alt="a chord played, not recorded"><div>
+      <p>play along.</p>
+      <p>when you are not recording, keys light up amber and their wire trembles. nothing is kept.</p>
+      <p>a sound that is not in the loop borrows a wire while you hold it.</p></div></div>
+    <div class="row"><div>
+      <p>pro-tip: with the loop stopped, use blue to put the play line on a note. then tap lift and its key to take out just that one.</p>
+      <p>pro-tip: swing goes both ways. below 50% every second sixteenth comes early, above it late.</p></div></div>
+  </div>
+  <div class="page">
+    <h2>keys</h2>
+    <div class="columns" style="top: 62px; grid-template-columns: 210px 1fr; gap: 0 20px;">
+      <span>record</span><span>get ready, or overdub on / off</span>
+      <span>play</span><span>start / stop. after record: count in</span>
+      <span>stop</span><span>stop. again: back to the start</span>
+      <span>&nbsp;</span><span></span>
+      <span>lift + key</span><span>erase a sound</span>
+      <span>shift + lift, held</span><span>erase everything</span>
+      <span>hold blue in + key</span><span>snap a sound to the grid</span>
+      <span>&nbsp;</span><span></span>
+      <span>shift + left / right</span><span>undo / redo</span>
+      <span>left / right</span><span>octave</span>
+      <span>&nbsp;</span><span></span>
+      <span class="b">grid</span><span>1/4, 1/8, 1/16, 1/32, each also as triplets, or free</span>
+      <span class="o">swing</span><span>20 to 80%</span>
+      <span class="g">loop length</span><span>1 to 8 bars</span>
+      <span class="r">hold</span><span>press to turn on / off</span>
+    </div>
+  </div>
+</section>
+</body>
+</html>
