@@ -1,0 +1,47 @@
+{
+  "about": "A sequencer that works as the KO II's does: choose the grid and the length, press rec and play; the loop goes round on the grid and takes more on top. Sounds are erased by holding lift and their key, and set on the grid by holding the blue knob in and their key. Its page shows the loop as birds on the wires between power poles.",
+  "name": "blackout",
+  "version": 1,
+  "interface": 1,
+  "build": "blackout",
+  "sources": ["blackout.cpp", "blackout_card.s"],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 6,
+    "frame": "blackout_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "blackout_input",
+    "folders": [{ "shown": false }],
+    "asks": [
+      {
+        "kind": "sequencer",
+        "name": "blackout",
+        "synth_only": false,
+        "all_midi": true,
+        "shown": "blackout_shown",
+        "tick": "blackout_tick",
+        "key": "blackout_key",
+        "run": "blackout_run",
+        "octave": "blackout_octave",
+        "playing": "blackout_playing"
+      },
+      {
+        "kind": "stage",
+        "name": "blackoutclick",
+        "point": "master_out",
+        "cycles": 16000,
+        "listens": false,
+        "memory": null,
+        "process": "blackout_click"
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

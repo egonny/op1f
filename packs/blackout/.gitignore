@@ -1,0 +1,14 @@
+# Build outputs
+build/
+out/
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Compiled local test helpers and what they write
+test/unit
+test/unit.dSYM/
+test/film
+test/*.rgb
