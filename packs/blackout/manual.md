@@ -25,6 +25,8 @@ turn `blue` to **blackout**, then press the sequencer key again. Synth and drum 
 
 Four clicks and you are in. Or press `record` and just start playing. Press `record` again to drop out and in while the loop plays. The click follows the metronome on the tempo screen.
 
+If the tape plays, `record` then `play` waits for its next beat, so what you record is in time with it.
+
 ![recording](pictures/record.svg)
 
 ## Snap

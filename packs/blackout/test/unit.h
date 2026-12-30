@@ -9,7 +9,7 @@
 #include <map>
 #include <string>
 #include <vector>
-namespace unit { static unsigned tempo_level = 16384, tempo_type = 0, tape_does = 0, words_read; static unsigned word(unsigned at); }
+namespace unit { static unsigned tempo_level = 16384, tempo_type = 0, tape_does = 0, tape_period = 60211200 /* 120 a minute */, words_read; static unsigned word(unsigned at); }
 #define UNIT_WORD(type, at) ((type)unit::word(at))
 #include "../blackout.cpp"
 
@@ -23,7 +23,9 @@ static std::vector<Sound> sounds;
 static std::map<std::string, std::string> files;
 static std::string said;
 static double now_us, next_pulse, next_frame, pulse_length = 500000.0 / 96, frame_length = 1e6 / 60;
-static unsigned ticks, pulse, jumped, frames, disk, clock_kind, writes, side;                             // side: whose clock and keys, 0 the synth's, 1 the drums'
+static unsigned restarts, ticks, pulse, jumped, frames, disk, clock_kind, writes, side;                             // side: whose clock and keys, 0 the synth's, 1 the drums'
+static double tape_from, tape_since;                        // the frame it started at, and when
+static unsigned tape_flags = OP1F_TAPE_PLAYS | OP1F_TAPE_NORMAL | OP1F_TAPE_MOVES;
 static bool shift, up = true, hold_asked, in_frame, talk;
 static int whole_left = 3, bad_frames, bad_paints, wrong_ends;
 static unsigned short canvas[2][480 * 224];
@@ -39,6 +41,7 @@ static unsigned word(unsigned at) {                        // what the pack read
     if (at == METRONOME_LEVEL) return tempo_level;
     if (at == METRONOME_TYPE) return tempo_type;
     if (at == TAPE_DOES) return tape_does;
+    if (at == PERIOD) return tape_period;
     printf("  read from somewhere else: %x\n", at); ++bad_paints;
     return 0;
 }
@@ -168,7 +171,12 @@ int op1f_note_off(const Op1fCard*, unsigned n, unsigned) {
     if (--unit::playing_now[n] < 0) { ++unit::wrong_ends; unit::playing_now[n] = 0; }
     return 1;
 }
-int op1f_seq_restart(const Op1fCard*) { unit::pulse = 0; unit::jumped = 1; return 1; }
+int op1f_tape_now(Op1fTapeNow* t) {                         // a block at a time, as the unit reads it
+    t->place = (unsigned)((unit::tape_from + (unit::now_us - unit::tape_since) * 0.0441) / 64) * 64;
+    t->fraction = 0; t->flags = unit::tape_flags; t->bytes = 32;
+    return 0;
+}
+int op1f_seq_restart(const Op1fCard*) { ++unit::restarts; unit::pulse = 0; unit::jumped = 1; return 1; }
 int op1f_page_hold(const Op1fCard*, unsigned) { unit::hold_asked = true; return 1; }
 int op1f_page_stand_in(const Op1fCard*, unsigned, void*) { return 1; }
 void op1f_paint_block(void* canvas, int x, int y, int w, int h, const unsigned short* pixels, int stride, int) {

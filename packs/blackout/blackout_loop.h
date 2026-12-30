@@ -21,6 +21,7 @@ typedef unsigned int u32;
 static void sound_begin(u32 note, u32 velocity);
 static void sound_end(u32 note);
 static void clock_restart();
+static int tape_beat();                                    // TAPE_STILL, or whether the tape that plays is on a beat now
 static u32 mask();
 static void unmask(u32 was);
 static u32 clock_ms();
@@ -28,6 +29,7 @@ static u32 clock_ms();
 enum { HOSTS = 2, DRUMS = 1, NOTES = 1024, QUEUE = 128, SOUNDING = 32, PLACES = 128, PLACE_OF_KEY = 53 };
 enum { BEAT = 96, BAR = 384, SIXTEENTH = 24, BARS_MOST = 8, GRIDS = 9, GRID_FIRST = 4, STRAIGHT_SWING = 50, SWING_LEAST = 20 /* the off sixteenth early */, SWING_MOST = 80, SHORTEST = 6 };
 enum { STOPPED, ARMED, COUNTIN, PLAYING };
+enum { TAPE_STILL, TAPE_BETWEEN, TAPE_ON_BEAT };
 enum { TAP_MS = 250, HOLD_MS = 1500, EDITS_KEPT = 200 };
 enum { USED = 1, STRAIGHT = 2 /* never swung */, FRESH = 4 /* just played by hand: not again until the loop is round */, REPLACED = 8 /* gone because the same was played there again */, MOVED = 16 /* set down on the grid from elsewhere */ };
 enum { HOLD_NONE, HOLD_SOUND, HOLD_ALL };
@@ -48,7 +50,7 @@ struct Loop {
     volatile int base;                                     // the note of the keyboard's first key
     u8 before[256];                                        // the bars before an edit that doubled them
     volatile int from;                                     // where the first tick plays, while pos is -1
-    bool open, by_key, placed /* the play line was moved by hand */, begun /* the clock's jump is our own */;
+    bool open, by_key, placed /* the play line was moved by hand */, begun /* the clock's jump is our own */, waits /* the count-in, for the tape's next beat */;
     int triggers;
 };
 
@@ -612,7 +614,7 @@ static void take(Loop* b, const Event* e, u32 count, u32 ms) {
         break;
     case E_PLAY:
         if (b->state == STOPPED) go(b, false, start_of(b));
-        else if (b->state == ARMED) { end_edit(b); refresh(b); b->state = COUNTIN; b->countin = -1; b->pos = start_of(b); clock_restart(); }
+        else if (b->state == ARMED) { end_edit(b); refresh(b); b->state = COUNTIN; b->countin = -1; b->pos = start_of(b); b->waits = tape_beat() != TAPE_STILL; if (!b->waits) clock_restart(); }      // the clock that runs with the tape is left alone
         else stop(b, count);
         break;
     case E_STOP:
@@ -640,7 +642,8 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
     if (was_on_page && !on_page) left_page(b, count);
     was_on_page = on_page;
     int size = length_of(b);
-    if (b->state == COUNTIN) {
+    if (b->state == COUNTIN && b->waits && tape_beat() != TAPE_BETWEEN) b->waits = false;
+    if (b->state == COUNTIN && !b->waits) {
         int at = b->countin + 1;
         b->countin = at;
         if (at == 0 || at == BEAT || at == 2 * BEAT || at == 3 * BEAT) click(at == 0);
@@ -708,7 +711,7 @@ static void run(int host) {
     Loop* b = &loops[host];
     b->state = STOPPED;
     b->recording = 0;
-    b->by_key = b->open = b->placed = b->begun = false;
+    b->by_key = b->open = b->placed = b->begun = b->waits = false;
     b->triggers = 0;
     b->pos = place_of(b);
     take_at = put_at;

@@ -12,6 +12,7 @@
 using namespace blackout;
 
 extern "C" const Op1fCard op1f_card_blackout OP1F_NAMED("op1f_card_blackout");
+extern "C" int op1f_tape_now(Op1fTapeNow* now) OP1F_NAMED("op1f_tape_now") __attribute__((weak));       // from base 71 on
 
 enum { SEQUENCER_ASK = 0, FOLDER = 0, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, TICK_LEVEL_5 = 32, KEY_LEVEL_5 = 32, BLOCK_LEVEL_6 = 36, BLOCK_FRAMES = 64 };
 enum { KEY_LIFT = 10, KEY_DROP = 11, KEY_REC = 33, KEY_PLAY = 34, KEY_STOP = 35, KEY_LEFT = 36, KEY_RIGHT = 37, KEY_SHIFT = 38, KEY_TAPS = 54 /* to 57, a knob pressed and let go */, KEY_BLUE_PUSH = 61, KEY_RED_PUSH = 64 };
@@ -27,6 +28,31 @@ static void blackout::clock_restart() { op1f_seq_restart(&op1f_card_blackout); }
 static u32 blackout::mask() { return op1f_mask(); }
 static void blackout::unmask(u32 was) { op1f_unmask(was); }
 static u32 blackout::clock_ms() { return op1f_ms(); }
+
+#ifndef UNIT_WORD
+#define UNIT_WORD(type, at) (*(const volatile type*)(at))
+#endif
+
+// Where the tape is in its beat, for a count-in to begin with it. The tape's beats are counted from its start, at the
+// tempo of now: PERIOD is the length of a pulse in frames, Q18, as OS 1.7.3 keeps it; only read. Frames are Q8 here, in
+// which the longest tape just fits. A tick finds the tape up to a block of 64 frames further or less far than the one
+// before did, so what counts as on the beat is a pulse and a block wide: no beat slips through between two ticks.
+// At another speed than the normal one the tape's frames are not the tempo's, and an older base does not tell the place:
+// then the unit's own count is followed, which starts with the tape, to its next eighth.
+static u32 clock_kind_now, pulse_now;                      // of the tick under way
+enum : u32 { PERIOD = 0x84d20e80u };
+static int blackout::tape_beat() {
+    if (clock_kind_now != (u32)OP1F_CLOCK_TAPE) return TAPE_STILL;
+    Op1fTapeNow tape;
+    tape.bytes = sizeof tape;
+    const u32 period = UNIT_WORD(u32, PERIOD), beat = (period >> 5) * 3u, reach = (period >> 11) + (32u << 8);
+    if (!&op1f_tape_now || op1f_tape_now(&tape) != 0 || !(tape.flags & (u32)OP1F_TAPE_NORMAL) || tape.place >= (u32)OP1F_TAPE_FRAMES || beat < (1u << 16))
+        return pulse_now == 0 ? TAPE_ON_BEAT : TAPE_BETWEEN;
+    u32 in = tape.place << 8, part = beat;
+    while (part <= in >> 1) part <<= 1;
+    for (; part >= beat; part >>= 1) if (in >= part) in -= part;                                            // what is left over whole beats
+    return in <= reach || beat - in <= reach ? TAPE_ON_BEAT : TAPE_BETWEEN;
+}
 
 // ---------------------------------------------------------------- the sequencer
 
@@ -49,6 +75,8 @@ extern "C" void blackout_tick(const Op1fTick* now) {
         while (pulses < 12 && (u32)pulses * now->us < 30000u) ++pulses;
         chord_pulses = pulses;
     }
+    clock_kind_now = now->clock;
+    pulse_now = now->pulse;
     tick((int)now->host, now->count, (int)now->pulse, now->jumped != 0);
 }
 
@@ -80,9 +108,6 @@ extern "C" void blackout_shown(unsigned where, unsigned how) {
 // The metronome, while counting in and recording: laid over the master, higher on the one. Its level and which of the two
 // sounds are those of the unit's tempo screen, looked up where OS 1.7.3 keeps them; they are only ever read. While the
 // tape plays or records the unit's own metronome is heard, and this one is silent.
-#ifndef UNIT_WORD
-#define UNIT_WORD(type, at) (*(const volatile type*)(at))
-#endif
 enum : u32 { METRONOME_LEVEL = 0x84be196eu /* 16 bits, 0 to full */, METRONOME_TYPE = 0x848c7200u /* 0 or 1 */, TAPE_DOES = 0x11905a04u /* 1 records, 2 plays */ };
 static u32 clicks_heard;
 static int tone, tone_before, tone_turn, tone_loud, tone_rings;                                              // rings: the high ring of the one, not the beep

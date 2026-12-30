@@ -643,6 +643,60 @@ static void play_line() {
     fresh(); turn(0, 1); tap(34); jumped = 1; pulse = 0; pass(300); jumped = 1; pulse = 0; pass(12); check(L.pos % 48 < 4, "the tape starting still brings it onto the beat"); tap(35); tap(35);
 }
 
+static double off_beat(double ms, double beat_ms) {        // how far from a beat of the tape, ms
+    double at = std::fmod(tape_from / 44.1 + ms - tape_since / 1000, beat_ms);
+    return at > beat_ms / 2 ? at - beat_ms : at;
+}
+static void with_tape() {                                  // rec and play while the tape plays: in time with it
+    const double was = pulse_length;
+    double worst = 0, longest = 0;
+    srand(11);
+    for (int bpm : { 60, 97, 120, 173, 240 }) {
+        const double beat = 60000.0 / bpm;
+        pulse_length = beat * 1000 / 96; tape_period = (unsigned)(44100.0 * 60 / bpm / 96 * 262144 + 0.5);
+        for (int i = 0; i < 12; ++i) {
+            fresh();
+            clock_kind = OP1F_CLOCK_TAPE; tape_does = 2;
+            tape_from = i == 0 ? 0 : i == 1 ? 15000000 : rand() % 12000000; tape_since = now_us;
+            jumped = 1; pulse = 0;                         // as the unit does when the tape starts, wherever that is
+            pass(300 + rand() % 1500);
+            tap(33); pass(rand() % 200);
+            unsigned r = restarts, c = click_count;
+            double asked = now_us / 1000;
+            down(34); lift_up(34);
+            check(restarts == r, "the clock the tape runs with is left alone");
+            while (click_count == c && now_us / 1000 < asked + 3000) pass(0.5);
+            double first = now_us / 1000;
+            longest = std::max(longest, (first - asked) / beat); worst = std::max(worst, std::fabs(off_beat(first, beat)));
+            for (int k = 0; k < 40000 && L.state != PLAYING; ++k) pass(0.5);
+            worst = std::max(worst, std::fabs(off_beat(now_us / 1000, beat)));
+            check(L.recording && near(now_us / 1000 - first, 4 * beat, 8), "four beats later it records");
+            size_t from = sounds.size();
+            pass(beat * 0.97); hit(0, beat / 4);           // a beat on, a little early: on the grid from then on
+            to_pos(0); to_pos(120);
+            std::vector<double> h = heard(53, from);
+            check(h.size() == 2 && std::fabs(off_beat(h[1], beat)) < 9, "and what was played comes back on the tape's beat");
+            clock_kind = OP1F_CLOCK_OWN; tape_does = 0;
+        }
+    }
+    printf("  with the tape: off its beat by %.1f ms at most, waits %.2f beats at most\n", worst, longest);
+    check(worst < 9 && longest < 1.05, "the count-in is with the tape, and never a beat late");
+    pulse_length = was; tape_period = 60211200;
+
+    fresh(); clock_kind = OP1F_CLOCK_TAPE; tape_from = 0; tape_since = now_us; tape_flags &= ~OP1F_TAPE_NORMAL; pulse = 10;
+    unsigned c = click_count;
+    tap(33); tap(34); check(click_count == c, "at another speed it waits too");
+    while (click_count == c && pulse != 5) pass(1);
+    check(click_count == c + 1 && pulse <= 2, "for the unit's own next eighth");
+    tap(35); tap(35); tape_flags |= OP1F_TAPE_NORMAL;
+    fresh(); tape_from = 0; tape_since = now_us; pass(100); c = click_count; tap(33); tap(34); pass(20);
+    clock_kind = OP1F_CLOCK_OWN; pass(20);
+    check(click_count == c + 1, "the tape stopped meanwhile: it counts at once");
+    tap(34); check(L.state == STOPPED, "and play again calls it off");
+    unsigned r = restarts; c = click_count; tap(33); tap(34); check(restarts == r + 1 && click_count == c + 1, "without the tape it starts at once, as ever");
+    tap(35); tap(35);
+}
+
 static long steepest;
 static double high;                                        // how much of it is at 2.2 kHz
 static long clicked(double* length = 0, bool one = true) {                  // how loud, and for how long
@@ -701,6 +755,7 @@ int main() {
     part("crossing", crossing);
     part("play line", play_line);
     part("metronome", metronome);
+    part("with the tape", with_tape);
     check(bad_frames == 0, "every frame is what drawing the page whole gives");
     check(bad_paints == 0, "the unit is only asked where it may be");
     check(wrong_ends == 0, "no note is ended that was not begun");
