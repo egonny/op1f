@@ -643,6 +643,27 @@ static void play_line() {
     fresh(); turn(0, 1); tap(34); jumped = 1; pulse = 0; pass(300); jumped = 1; pulse = 0; pass(12); check(L.pos % 48 < 4, "the tape starting still brings it onto the beat"); tap(35); tap(35);
 }
 
+static void first_note() {                                 // whatever number the unit's clock goes on from when play sets it back
+    for (int start : { 0, 96 }) for (int late = 0; late < 3; ++late) for (int first = 0; first < 4; ++first) {
+        fresh();
+        for (int at : { 0, 96, 192 }) add_note(&L, at, 53 + at / 96, 100, 24, 0);
+        end_edit(&L);
+        if (start) turn(0, 4);
+        pass(300);
+        size_t from = sounds.size();
+        unsigned r = restarts, t = ticks;
+        down(34); lift_up(34);
+        while (restarts == r) pass(0.5);
+        if (late) { jumped = 0; pulse = 20; t = ticks; while (ticks < t + late) pass(0.5); }
+        pulse = first; jumped = 1;
+        to_pos(200);
+        std::vector<double> a = heard(53, from), b = heard(54, from), c = heard(55, from);
+        check(a.size() == (start ? 0 : 1) && b.size() == 1 && c.size() == 1, "play: the first note is heard, once");
+        check(b.size() && c.size() && near(c[0] - b[0], 500) && (start || (a.size() && near(b[0] - a[0], 500))), "and the next ones in time with it");
+    }
+    fresh();
+}
+
 static double off_beat(double ms, double beat_ms) {        // how far from a beat of the tape, ms
     double at = std::fmod(tape_from / 44.1 + ms - tape_since / 1000, beat_ms);
     return at > beat_ms / 2 ? at - beat_ms : at;
@@ -756,6 +777,7 @@ int main() {
     part("play line", play_line);
     part("metronome", metronome);
     part("with the tape", with_tape);
+    part("first note", first_note);
     check(bad_frames == 0, "every frame is what drawing the page whole gives");
     check(bad_paints == 0, "the unit is only asked where it may be");
     check(wrong_ends == 0, "no note is ended that was not begun");

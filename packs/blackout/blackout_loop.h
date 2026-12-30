@@ -658,8 +658,7 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
     if (b->state == PLAYING) {
         int pos = b->pos < 0 ? b->from : b->pos + 1;
         if (b->begun && (pos < b->from || pos > b->from + 12)) b->begun = false;
-        if (jumped && b->begun) pos = b->from + pulse;     // the clock starting with the loop
-        else if (jumped) {                                 // the tape started, say: onto its beat
+        if (jumped && !b->begun) {                         // the tape started, say: onto its beat. The jump that comes of our own start is let be: the unit may go on from 1, or a tick late, and following it would skip the first notes or play them twice
             int near = 0;
             while (near + 24 <= pos) near += 48;
             pos = near + pulse;
