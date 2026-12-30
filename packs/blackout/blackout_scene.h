@@ -144,9 +144,10 @@ static void paint_shape(u16* picture, const Item* m, const Cut& c) {
     }
 }
 
+static int wires_end = RIGHT;                              // no wire is drawn from there on; the browser's small ones go further
 static void paint_span(u16* picture, const Item* m, const Cut& c) {                                       // x, w: where from and how far; h: how deep it hangs
-    int left = m->x >> 4, x0 = left < LEFT ? LEFT : left, x1 = left + m->w, scale = m->w > 52 ? 0 : 1;
-    if (x1 > RIGHT) x1 = RIGHT;
+    int left = m->x >> 4, x0 = left < LEFT ? LEFT : left, x1 = left + m->w, scale = m->w > 52 ? 0 : m->w > 26 ? 1 : m->w > 13 ? 2 : 3;
+    if (x1 > wires_end) x1 = wires_end;
     if (x0 < c.x0) x0 = c.x0;
     if (x1 > c.x1) x1 = c.x1;
     u32 ink = spread_out(m->colour);
@@ -211,7 +212,7 @@ static Span4 touched(const Item* m) {
         int low = m->h < 0 ? m->h : 0, high = m->h > 0 ? m->h : 0;
         x0 = m->x >> 4; x1 = x0 + m->w - 1; y0 = (m->y + low - 16) >> 4; y1 = (m->y + high + 16) >> 4;
         if (x0 < LEFT) x0 = LEFT;
-        if (x1 > RIGHT - 1) x1 = RIGHT - 1;
+        if (x1 > wires_end - 1) x1 = wires_end - 1;
     } else if (m->kind == CURRENT) {
         int low = m->h < 0 ? m->h : 0, high = m->h > 0 ? m->h : 0, a = 0, b = CELLS;
         const u32 bits = lit_of(m);

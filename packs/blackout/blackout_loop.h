@@ -304,6 +304,38 @@ static bool key_event(int host, bool down, int key, int note, int velocity, bool
     return true;
 }
 
+// ---------------------------------------------------------------- another pattern
+
+// A pattern as it is kept in a file. The page's side fills `coming` and says READY; the tick alone puts it into the loop,
+// when that starts over or at once where nothing plays, and says IN; the page's side then takes note of it. The loop that
+// goes must be safe on the disk first: `safe` is the count of changes that is, and a tick does not swap while it is not,
+// nor while the page's side copies a loop for a file. So no file ever gets another pattern's notes.
+struct Kept { u16 at, len; u8 note, velocity, straight, none; };
+struct Pattern { u32 magic, version; int bars, grid, swing, count; Kept notes[NOTES]; };
+enum { PATTERN_HEAD = 24 };
+enum { COMING_NONE, COMING_READY, COMING_TAKEN, COMING_IN };
+static Pattern coming;
+static struct { volatile int state, host, at_once, dropped /* the loop that goes is not wanted any more */; volatile u32 changes; } incoming;
+static volatile u32 safe[HOSTS];
+static volatile int copying;
+
+static void fill_loop(Loop* b, const Pattern* p) {
+    for (int i = 0; i < b->top; ++i) b->notes[i].flags = 0;
+    b->top = 0;
+    b->now = b->floor = b->last = 1;
+    b->open = false;
+    b->chosen = -1;
+    b->bars = limited(p->bars, 1, BARS_MOST);
+    b->grid = limited(p->grid, 0, GRIDS - 1);
+    b->swing = limited(p->swing, SWING_LEAST, SWING_MOST);
+    const Kept* k = p->notes;
+    for (int i = 0; i < p->count; ++i, ++k)
+        if (k->at < BARS_MOST * BAR && k->note < 128 && k->velocity && k->velocity < 128) add_note(b, k->at, k->note, k->velocity, k->len, k->straight ? STRAIGHT : 0, i);
+    end_edit(b);
+    b->floor = b->now;                                     // undo does not go back before it
+    b->changes = b->changes + 1;
+}
+
 // ---------------------------------------------------------------- the clock
 
 static struct { Note* note; u32 since; u16 born; } writing[2][PLACES];                                     // the notes being recorded, by the key that holds them
@@ -632,6 +664,25 @@ static void left_page(Loop* b, u32 count) {
     if (b->state == ARMED || b->state == COUNTIN || (b->state == PLAYING && !b->hold && !b->by_key)) stop(b, count);
 }
 
+static void take_in(Loop* b, int host, u32 count, bool round) {                                            // the pattern that waits, if its moment has come
+    if (incoming.state != COMING_READY || incoming.host != host) return;
+    if (b->recording) { stop_recording(b, count); b->changes = b->changes + 1; }                          // what was played so far is kept, in the old one
+    const bool goes_on = b->state == PLAYING && !incoming.at_once;
+    if (goes_on && !b->waits && !round) return;
+    if (!incoming.dropped && b->changes != safe[host]) return;
+    u32 was = mask();
+    const bool ours = incoming.state == COMING_READY && !copying;
+    if (ours) incoming.state = COMING_TAKEN;
+    unmask(was);
+    if (!ours) return;
+    if (!goes_on) { stop(b, count); b->pos = 0; b->placed = false; }
+    fill_loop(b, &coming);
+    for (int i = 0; i < 128; ++i) latest[i].note = 0;
+    if (goes_on && b->pos < 0 && b->from >= length_of(b)) b->from = 0;
+    incoming.changes = b->changes;
+    incoming.state = COMING_IN;
+}
+
 static void click(bool loud) { click_loud = loud; click_count = click_count + 1; }
 
 // One pulse of the clock. `pulse` is the unit's own count, 0 to 47; `jumped`, whether it was set back since the last.
@@ -643,6 +694,7 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
     if (was_on_page && !on_page) left_page(b, count);
     was_on_page = on_page;
     int size = length_of(b);
+    bool round = false;
     if (b->waits && tape_beat() != TAPE_BETWEEN) b->waits = false;
     if (b->state == COUNTIN && !b->waits) {
         int at = b->countin + 1;
@@ -667,10 +719,13 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
         if (jumped) b->begun = false;
         if (pos >= size) {
             while (pos >= size) pos -= size;
+            round = true;
             if (b->recording) end_edit(b);                 // the next time round can be undone by itself
         }
         b->pos = pos;
     } else if (b->pos >= size) b->pos = 0;
+    take_in(b, host, count, round);
+    size = length_of(b);
     for (;;) {
         u32 was = mask();
         bool some = take_at != put_at;

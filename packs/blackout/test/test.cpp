@@ -22,6 +22,7 @@ static void fresh() {                                      // an empty two bars,
     if (L.state != STOPPED) tap(34);
     while (L.state != STOPPED) tap(35);
     down(38); down(10); pass(2200); lift_up(10); lift_up(38); pass(2700);
+    if (browsing) shut();
     L.bars = 2; L.grid = GRID_FIRST; L.hold = 1; L.swing = 50;
     show_page(true); pass(50);
 }
@@ -282,9 +283,9 @@ static void many() {
     for (int i = 0; i < 24; ++i) note(false, i);
     tap(35); tap(35); pass(300);
     check(silent(), "silent after many");
-    page.changed_at = now_us / 1000 - 4000; page.unsaved = 1; pass(60);
-    check(files["blackout.bin"].size() >= 8 + 40 + had * 8, "a full loop is saved");
-    ready = 0; page.was_on = 0; whole_left = 3; memset(&loops, 0, sizeof loops); pass(100); blackout_run(0, OP1F_RUN_ON); pass(50);
+    pass(4000);
+    check(files["loops/SYNTH 01.synth"].size() == 24 + had * 8, "a full loop is saved");
+    restart();
     check(birds().size() == had, "and comes back whole");
     turn(2, 6); tap(34); pass(5000);
     down(10); pass(20); note(true, 3); pass(4000); note(false, 3); lift_up(10);
@@ -309,7 +310,7 @@ static void many() {
     clear_sound(D, 40); check(drums() == 256 && birds().size() == 1024, "clearing the drums leaves the synth's alone");
     undo(D); check(drums() == 1024 && birds().size() == 1024, "and undo is each one's own");
     pass(3200);
-    ready = 0; page.was_on = 0; whole_left = 3; memset(&loops, 0, sizeof loops); pass(100); blackout_run(0, OP1F_RUN_ON); pass(50);
+    restart();
     check(drums() == 1024 && birds().size() == 1024, "both full loops are kept and come back");
     blackout_shown(1, OP1F_SHOWN_UP); pass(200); blackout_shown(0, OP1F_SHOWN_UP); pass(200);
     black_out(D, 0); check(drums() == 0 && birds().size() == 1024, "the drums emptied");
@@ -318,12 +319,12 @@ static void many() {
 static void anything() {                                   // hands all over it, for a long time
     fresh();
     srand(11);
-    const int keys[] = { 10, 11, 33, 34, 35, 36, 37, 38, 64, 61, 33, 34 };
+    const int keys[] = { 10, 11, 33, 34, 35, 36, 37, 38, 64, 61, 33, 34, 11, 38, 6, 7, 8, 9 };
     std::map<int, bool> is_down; bool n_down[24] = {};
     for (int i = 0; i < 9000; ++i) {
         int what = rand() % 10;
         if (what < 4) { int k = rand() % 24; n_down[k] = !n_down[k]; note(n_down[k], k, 1 + rand() % 127, 53 + 12 * (rand() % 3 - 1)); }
-        else if (what < 7) { int k = keys[rand() % 12]; if (is_down[k]) lift_up(k); else down(k); is_down[k] = !is_down[k]; }
+        else if (what < 7) { int k = keys[rand() % 18]; if (is_down[k]) lift_up(k); else down(k); is_down[k] = !is_down[k]; }
         else if (what < 9) turn(rand() % 4, rand() % 5 - 2);
         else if (rand() % 8 == 0) show_page(!up);
         if (rand() % 200 == 0) jumped = 1, pulse = 0;
@@ -339,7 +340,7 @@ static void anything() {                                   // hands all over it,
 }
 
 static void keeping() {
-    fresh();
+    fresh(); hit(0); pass(4000);                           // the octave and HOLD, which have a file of their own, are written
     grid(2); turn(1, 8); turn(2, 2);
     tap(33); hit(0, 200); to_pos(300); hit(4, 100, 45); to_pos(1000); hit(9);
     unsigned w = writes;
@@ -352,26 +353,23 @@ static void keeping() {
     std::vector<Note> before;
     for (int i = 0; i < L.top; ++i) if (alive(&L, &L.notes[i])) before.push_back(L.notes[i]);
     int bars = L.bars, grid = L.grid, swing = L.swing;
-    memset(&loops, 0, sizeof loops); memset(&scene, 0, sizeof scene);
-    ready = 0; page.was_on = 0; whole_left = 3;            // switched off and on
-    pass(100); blackout_run(0, OP1F_RUN_ON); pass(100);
+    restart();
     std::vector<Note> after;
     for (int i = 0; i < L.top; ++i) if (alive(&L, &L.notes[i])) after.push_back(L.notes[i]);
     bool same = before.size() == after.size() && before.size() == 3;
     for (size_t i = 0; same && i < before.size(); ++i) same = before[i].at == after[i].at && before[i].eff == after[i].eff && before[i].len == after[i].len && before[i].note == after[i].note && before[i].velocity == after[i].velocity;
     check(same && L.bars == bars && L.grid == grid && L.swing == swing, "the loop is there after switching off and on");
     back(); check(birds().size() == 3, "and lift does not take it away");
-    files["blackout.bin"].resize(50);
-    ready = 0; page.was_on = 0; whole_left = 3; pass(100); check(birds().empty() && L.bars == 2, "a broken file is not taken");
+    const std::string file = "loops/" + std::string(kept.name[0]) + ".synth";
+    files[file].resize(45); const std::string broken = files[file];
+    restart(); check(birds().empty() && L.bars == 2, "a broken file is not taken");
+    hit(0); tap(33); hit(0); tap(35); pass(4000); check(files[file] == broken && kept.name[0][0], "nor written over");
+    files.clear(); restart();
 }
 
 static void restart_in_octave() {                          // the small keyboard after switching off and on, before any key
     auto lit_key = [](int k) { return scene.items[blackout::AT_KEYS + 6 + k].kind != 0; };
-    auto off_and_on = [] {
-        memset(&loops, 0, sizeof loops); memset(&scene, 0, sizeof scene);
-        ready = 0; page.was_on = 0; page.unsaved = 0; whole_left = 3;
-        pass(100); blackout_run(0, OP1F_RUN_ON); pass(100);
-    };
+    auto off_and_on = [] { restart(); };
     for (int first : { 29, 53, 77, 101, 5 }) for (int hold = 0; hold < 2; ++hold) {
         fresh(); L.hold = hold;
         tap(33); note(true, 2, 100, first); pass(50); note(false, 2, 0, first); tap(35); pass(4000);
@@ -384,12 +382,140 @@ static void restart_in_octave() {                          // the small keyboard
     blackout_octave(0, 1); pass(4000); check(writes == w + 1, "an octave key alone is kept too");
     off_and_on(); check(L.base == 65, "and there after a restart");
     fresh(); add_note(&L, 0, 70, 100, 24, 0); L.changes = L.changes + 1; end_edit(&L); pass(4000);
-    int* set = (int*)&files["blackout.bin"][8]; set[3] = 1; set[7] = 1;                                     // as the version before wrote it
-    off_and_on(); check(L.base == 53 && L.hold == 1 && birds(70).size() == 1, "a file from before is taken as it was");
-    pass(4000); w = writes; note(true, 0, 100, 65); pass(30); note(false, 0, 0, 65); pass(4000);
+    files.clear();                                         // as the versions before the patterns wrote it
+    int old[12] = { 0x4b434c42, 1, 2, 4, 50, 1, 3, 4, 50, 1, 1, 0 }; const Kept one = { 0, 24, 70, 100, 0, 0 };
+    files["blackout.bin"] = std::string((const char*)old, sizeof old) + std::string((const char*)&one, sizeof one);
+    off_and_on(); check(loops[1].bars == 3, "the drums' too");
+    check(L.base == 53 && L.hold == 1 && birds(70).size() == 1, "a file from before is taken as it was");
+    pass(4000); check(files.count("loops/SYNTH 01.synth") && files.count("loops/DRUM 01.drum") && files.count("blackout.bin"), "and becomes the first patterns, itself left alone");
+    w = writes; note(true, 0, 100, 65); pass(30); note(false, 0, 0, 65); pass(4000);
     check(writes == w + 1, "and one key is enough for it to be kept from then on");
     off_and_on(); check(L.base == 65 && birds(70).size() == 1, "with the loop");
     note(true, 0, 100, 53); pass(30); note(false, 0, 0, 53); fresh();
+}
+
+// ---- the patterns and their browser
+
+static void open_it() { down(38); tap(11); lift_up(38); pass(40); }                                       // shift + drop
+static void copy_it() { down(38); tap(8); lift_up(38); pass(40); }                                        // shift + T3
+static std::string name_at() { return book.count ? book.names[book.at] : ""; }
+static size_t notes_in(const char* name) { auto at = files.find("loops/" + std::string(name) + ".synth"); return at == files.end() ? 9999 : (at->second.size() - 24) / 8; }
+static void put_in(V at, int note = 60) { for (int p : at) add_note(&L, p, note, 100, 12, 0); end_edit(&L); }
+static void clean() { while (L.state != STOPPED) tap(35); tap(35); files.clear(); restart(); L.changes = L.changes + 1; }
+
+static void all_four() { for (int k : { 6, 7, 8, 9 }) { down(k); pass(20); } for (int k : { 6, 7, 8, 9 }) lift_up(k); pass(60); }
+
+static void leaf_out(const char* name) { pass(40); dump_leaf(name); FILE* f = fopen((std::string(name) + ".rgb").c_str(), "wb"); to_wire(f, scene.picture); fclose(f); }
+static std::string leaf_word(const char* part) { return leaf_parts[part].text; }
+static std::string edited() { std::string s = book.edit; while (!s.empty() && s.back() == ' ') s.pop_back(); return s; }
+static std::string leaf_name(int row) { char id[16]; snprintf(id, sizeof id, "book_row%d", row + 1); std::string s = leaf_parts[id].text; while (!s.empty() && s.back() == ' ') s.pop_back(); return s; }
+static bool inks(const char* part, int which) { return leaf_parts[part].ink == (0xff000000u | (unsigned)(which + 1)); }
+
+static void patterns() {
+    clean(); put_in({ 0, 96 });
+    open_it();
+    check(browsing == LIST && name_at() == "SYNTH 01" && notes_in("SYNTH 01") == 2, "shift + drop opens the list, and the loop is in it");
+    leaf_out("book");
+    { int bare = 0;                                        // a placeholder nobody wrote to is drawn as the stroke it is
+      for (size_t at = 0; (at = leaf_svg.find("<g id=\"", at)) != std::string::npos; ++at) {
+          const size_t from = at + 7, to = leaf_svg.find('"', from);
+          if (leaf_svg.compare(to, 26, "\"><path fill=\"none\" stroke") || leaf_svg.compare(leaf_svg.find("stroke-width", to), 18, "stroke-width=\"1.3\"")) continue;
+          const std::string id = leaf_svg.substr(from, to - from);
+          bare += !leaf_parts.count(id) || leaf_parts[id].align == 9;
+      }
+      check(!bare, "no text's placeholder is left standing"); }
+    check(stands && leaf_name(0) == "SYNTH 01" && leaf_name(1) == "" && leaf_word("book_head") == "" && leaf_word("t1text") == "LOAD" && leaf_word("t2text") == "NAME" && leaf_word("book_whose") == "SYNTH PATTERNS" && leaf_word("t3text") == "NEW" && leaf_word("book_length") == "2 BARS" && !leaf_parts["book_red"].on, "the page says what is in the list");
+    check(inks("t1bg", INK_OFF_BLUE) && inks("t2bg", INK_BROWN) && inks("t3bg", INK_GREY) && inks("t4bg", INK_RED) && inks("t1text", INK_DARK_GREY) && inks("t2text", INK_LIGHT_GREY) && inks("t3text", INK_BLACK), "the buttons in the unit's colours; what is loaded cannot be loaded");
+    check(inks("book_row1", INK_LIGHT_GREY) && inks("book_row2", INK_LIGHT_BLUE) && inks("book_here_f", INK_OFF_BLUE) && inks("book_head", INK_LIGHT_GREY) && leaf_parts["t1"].on && !leaf_parts["icon_play"].on && !leaf_parts["icon_right"].on, "so the list, and nothing else of the unit's picture shows");
+    check(!leaf_parts["book_bar"].on, "nothing to scroll to: no bar");
+    down(38); pass(40); check(leaf_word("t3text") == "COPY", "with shift the third key copies"); lift_up(38); pass(40);
+    pass(500); unsigned whole = 0; for (int i = 0; i < 20; ++i) { pass(17); whole += whole_left > 0; } check(!whole, "nothing is drawn again while nothing changes");
+    open_it(); check(browsing == SHUT && !stands, "and closes it");
+    tap(11); pass(40); check(browsing == SHUT, "drop alone does nothing");
+    open_it(); show_page(false); pass(40); show_page(true); pass(40); check(browsing == SHUT, "another page closes it");
+
+    open_it(); tap(8); pass(60);
+    check(browsing == LIST && name_at() == "SYNTH 02" && birds().empty() && !strcmp(kept.name[0], "SYNTH 02") && notes_in("SYNTH 01") == 2, "T3: a new, empty one, the old one kept");
+    put_in({ 0, 48, 96, 144 }); pass(4000);
+    check(notes_in("SYNTH 02") == 4 && notes_in("SYNTH 01") == 2, "what is played now goes into the new one");
+    turn(1, 1); turn(1, -1); pass(20); check(name_at() == "SYNTH 02", "ochre does nothing in the list"); turn(0, -1); pass(20); check(name_at() == "SYNTH 01" && chosen.count == 2, "blue chooses, and shows it");
+    tap(6); pass(60);
+    check(browsing == SHUT && birds() == V({ 0, 96 }) && !strcmp(kept.name[0], "SYNTH 01"), "T1 loads it and closes the list");
+    back(); check(birds().size() == 2, "undo does not go back into the other one");
+    put_in({ 200 }); open_it(); turn(0, 1); down(61); pass(60);
+    check(birds().size() == 4 && notes_in("SYNTH 01") == 3, "blue pressed loads too, and what was just changed is saved first");
+    { const V was = birds(); hit(3, 30); check(!blackout::snapping && birds() == was, "blue still held from loading does not snap to the grid"); lift_up(61); pass(20); }
+
+    open_it(); copy_it();
+    check(browsing == LIST && name_at() == "SYNTH 03" && !strcmp(kept.name[0], "SYNTH 03") && notes_in("SYNTH 03") == 4 && birds().size() == 4, "shift + T3 copies the loop and goes on in the copy");
+    put_in({ 300 }); pass(4000); check(notes_in("SYNTH 03") == 5 && notes_in("SYNTH 02") == 4, "the original stays as it was");
+    turn(0, -5); copy_it(); pass(60);
+    check(name_at() == "SYNTH 04" && birds().size() == 3 && !strcmp(kept.name[0], "SYNTH 04") && notes_in("SYNTH 03") == 5, "a copy of another one is loaded");
+    down(38); pass(40); leaf_out("copy"); lift_up(38);
+    open_it(); restart();
+    check(birds().size() == 3 && !strcmp(kept.name[0], "SYNTH 04"), "after switching off and on it is still in that one");
+
+    // names
+    open_it(); tap(7); check(browsing == NAMING, "T2: a name");
+    turn(0, 3); turn(1, 1); pass(20); check(!strncmp(book.edit, "SYNUH 04", 8), "blue moves, ochre turns the letter");
+    tap(9); check(!strncmp(book.edit, "SYNH 04 ", 8), "T4 takes a letter out");
+    tap(7); check(book.cursor == 4, "T2 goes on"); leaf_out("name");
+    check(leaf_name(3) == edited() && leaf_name(0) == "SYNTH 01" && leaf_parts["book_cursor"].m[6] == 11 * 1024 + 4 * 15053 && leaf_parts["book_cursor"].m[7] == (41 + 3 * 22) * 1024 && !leaf_parts["book_here"].on, "the name is changed in its row, and the box stands at the fifth letter");
+    { int on = 0; for (int i = 0; i < 100; ++i) { pass(20); on += leaf_parts["book_cursor"].on; } check(on > 40 && on < 60, "the box blinks"); }
+    tap(8); check(browsing == LIST && name_at() == "SYNTH 04" && files.count("loops/SYNTH 04.synth"), "T3: as it was");
+    tap(62); check(browsing == NAMING, "ochre pressed too"); turn(0, 20); check(book.cursor == 8, "one past the last letter, no further"); turn(1, 2); tap(6); pass(40);
+    check(browsing == LIST && name_at() == "SYNTH 04B" && notes_in("SYNTH 04B") == 3 && notes_in("SYNTH 04") == 9999 && !strcmp(kept.name[0], "SYNTH 04B"), "OK renames the file and the loop's");
+    tap(7); turn(0, 20); tap(9); turn(0, -1); turn(1, -1); tap(6); pass(40);
+    check(browsing == NAMING && notes_in("SYNTH 03") == 5 && notes_in("SYNTH 04B") == 3, "a name in use is not taken"); tap(8);
+    tap(7); for (int i = 0; i < 12; ++i) tap(9); tap(6); pass(40); check(browsing == LIST && name_at() == "SYNTH 04B", "nor an empty one");
+    tap(7); turn(0, 20); for (int i = 0; i < 12; ++i) { turn(1, 1); tap(7); } tap(6); pass(40); check(name_at().size() == 12, "twelve letters at most");
+
+    // deleting
+    turn(0, -9); tap(9); check(browsing == ASKING && files.count("loops/SYNTH 01.synth"), "T4 asks first");
+    leaf_out("ask");
+    down(7); pass(40); check(book.pressed == 2u && leaf_parts["book_down2"].on && !leaf_parts["book_down1"].on && leaf_parts["book_ask"].on && !leaf_parts["t1"].on && !leaf_parts["t4"].on, "the key that is held is lit"); leaf_out("ask-2");
+    lift_up(7); pass(40); check(book.pressed == 0, "and no longer when it is let go");
+    for (int k : { 6, 7, 8, 9 }) tap(k); check(browsing == ASKING && files.count("loops/SYNTH 01.synth"), "one after another is not enough");
+    down(6); down(7); down(8); pass(40); check(files.count("loops/SYNTH 01.synth"), "nor are three"); lift_up(6); lift_up(7); lift_up(8); pass(20);
+    turn(0, 1); pass(20); check(browsing == LIST && files.count("loops/SYNTH 01.synth"), "a knob turned: no");
+    turn(0, -9); tap(9); all_four(); pass(40);
+    check(browsing == LIST && !files.count("loops/SYNTH 01.synth") && birds().size() == 3, "all four delete it; the loop is another one and stays");
+    open_it(); open_it(); tap(9); all_four();
+    check(!strcmp(kept.name[0], name_at().c_str()) && files.size() == 3 && birds().size() == chosen.count, "the one the loop is in deleted: its neighbour comes");
+    put_in({ 10 }); pass(4000); check(files.size() == 3, "and the deleted one is not written again");
+    for (int i = 0; i < 2; ++i) { tap(9); all_four(); pass(100); }
+    check(name_at() == "SYNTH 01" && birds().empty() && notes_in("SYNTH 01") == 0, "the last one deleted: an empty one");
+
+    // while it plays
+    clean(); put_in({ 0, 384 }, 60); open_it(); tap(8); pass(60); put_in({ 0, 192 }, 70); L.bars = 1; L.changes = L.changes + 1; pass(4000);
+    turn(0, -1); tap(6); pass(60); check(L.bars == 2, "back in the first");
+    tap(34); to_pos(100); open_it(); turn(0, 1); size_t from = sounds.size(); tap(6); pass(60);
+    check(browsing == LIST && book.lit == 0 && birds(60).size() == 2, "while it plays, it waits");
+    { int off = 0, other = 0; for (int i = 0; i < 60; ++i) { pass(20); off += inks("t1bg", INK_OFF_BLUE); other += !inks("t2bg", INK_BROWN); } check(off > 15 && off < 45 && !other, "and LOAD, the blue one, goes on and off"); }
+    put_in({ 500 }, 60); to_pos(700); check(birds(60).size() == 3, "until the loop is round"); pass(500);
+    check(browsing == SHUT && L.state == PLAYING && L.bars == 1 && birds(70).size() == 2 && birds(60).empty() && notes_in("SYNTH 01") == 3, "then it is there, plays on, and the last change of the other is kept");
+    to_pos(300); std::vector<double> a = heard(60, from), b = heard(70, from);
+    check(a.size() == 2 && b.size() == 2 && near(b[0] - a[0], (768 - 384) * 500.0 / 96, 8) && near(b[1] - b[0], 1000, 8), "in time, from its first note");
+    open_it(); turn(0, -1); tap(6); pass(30); turn(0, 1); tap(6); pass(4000); check(birds(70).size() == 2 && incoming.state == COMING_NONE, "loading the one it is in calls it off");
+    tap(33); to_pos(50); hit(3); open_it(); turn(0, -1); tap(6); pass(30); check(!L.recording, "recording ends"); pass(4500);
+    check(birds(60).size() == 3 && notes_in("SYNTH 02") == 3 && birds(56).empty(), "with what was recorded in the one it was played in");
+    open_it(); tap(9); all_four(); pass(60); check(L.state == STOPPED && birds(70).size() == 2 && silent(), "the one that plays deleted: it stops, and the other is there"); open_it();
+
+    // what can go wrong
+    open_it(); put_in({ 30 }, 71); full_disk = true; tap(8); pass(60);
+    check(birds(71).size() == 1 && book.notice, "a disk that takes nothing: the loop stays, and it says so"); leaf_out("notice"); check(leaf_word("book_head") == "NOT SAVED" && leaf_parts["book_red"].on, "in the title's place");
+    full_disk = false; L.changes = L.changes + 1; pass(4000);
+    files["loops/BAD.synth"] = "nonsense"; files["loops/notes.txt"] = "x"; files["loops/other.drum"] = "x"; open_it(); open_it();
+    check(book.count == 2 && book.total == 4, "only the synth's are listed"); turn(0, -5); tap(6); pass(60);
+    check(browsing == LIST && birds(71).size() == 1 && files["loops/BAD.synth"] == "nonsense", "one that is no pattern is not loaded");
+    for (int i = 0; i < 64; ++i) files["loops/X" + std::to_string(i) + ".synth"] = files["loops/SYNTH 02.synth"];
+    open_it(); open_it(); size_t had = files.size(); tap(8); copy_it(); pass(60); check(files.size() == had && book.count == 64, "no more than the computer can be shown");
+    turn(0, 80); check(book.at == 63 && book.first == 57, "a long list scrolls"); check(leaf_parts["book_bar"].on && inks("t3bg", INK_OFF_GREY), "with a bar, and a full one takes no new one"); leaf_out("long");
+    open_it(); down(38); down(10); pass(100); check(lifted, "lift is the page's again"); lift_up(10); lift_up(38);
+    open_it(); down(10); hit(18); lift_up(10); tap(33); check(birds(71).size() == 1 && L.state == STOPPED, "in the list nothing is erased or recorded"); open_it();
+    clean(); L.bars = 8; for (int i = 0; i < 1024; ++i) add_note(&L, i * 3, 40 + i % 40, 100, 12, 0, i); end_edit(&L); open_it();
+    leaf_out("big"); copy_it(); tap(8); pass(60); turn(0, -9); tap(6); pass(60); check(birds().size() == 1024, "a full loop comes back whole");
+    clean(); fresh();
 }
 
 static void hits(std::vector<int> at, int key = 0) { for (int p : at) { to_pos(p); hit(key, 15); } }
@@ -831,6 +957,7 @@ int main() {
     part("anything", anything);
     part("keeping", keeping);
     part("octave kept", restart_in_octave);
+    part("patterns", patterns);
     part("imprecise", imprecise);
     part("other grid", other_grid);
     part("snapping", snaps);

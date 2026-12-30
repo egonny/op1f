@@ -1,23 +1,24 @@
 // blackout: a sequencer for the OP-1 Field that works as a KO II's does. Choose the grid and the length, press rec, play;
 // it goes round on the grid, and more can be played over it. Its page shows birds on the wires between power poles.
 //
-// This file stands between the unit and the loop (blackout_loop.h) and the page (blackout_scene.h).
+// This file stands between the unit and the loop (blackout_loop.h), the page (blackout_scene.h) and the patterns on the disk
+// with their browser (blackout_book.h).
 //
 // Threads: `key` and `input` come on the key thread or the audio thread, `tick` on the sequencer's, `click` on the audio
 // thread, `shown` and `frame` on the display's. See blackout_loop.h for who may change what.
 
 #include "build_r6e_card.h"
 #include "blackout_scene.h"
+#include "blackout_book.h"
 
 using namespace blackout;
 
-extern "C" const Op1fCard op1f_card_blackout OP1F_NAMED("op1f_card_blackout");
 extern "C" int op1f_tape_now(Op1fTapeNow* now) OP1F_NAMED("op1f_tape_now") __attribute__((weak));       // from base 71 on
 
-enum { SEQUENCER_ASK = 0, FOLDER = 0, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, TICK_LEVEL_5 = 32, KEY_LEVEL_5 = 32, BLOCK_LEVEL_6 = 36, BLOCK_FRAMES = 64 };
-enum { KEY_LIFT = 10, KEY_DROP = 11, KEY_REC = 33, KEY_PLAY = 34, KEY_STOP = 35, KEY_LEFT = 36, KEY_RIGHT = 37, KEY_SHIFT = 38, KEY_TAPS = 54 /* to 57, a knob pressed and let go */, KEY_BLUE_PUSH = 61, KEY_RED_PUSH = 64 };
-enum { A_CLICK = 1024, KNOBS = 4, DOUBLE_CLICKS = 3, SETTLE_MS = 3000, SAY_MS = 5000 };
-static const char LOG_FILE[] = "op1f/blackout.cpp", SAVED[] = "blackout.bin";
+enum { SEQUENCER_ASK = 0, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, TICK_LEVEL_5 = 32, KEY_LEVEL_5 = 32, BLOCK_LEVEL_6 = 36, BLOCK_FRAMES = 64 };
+enum { KEY_T1 = 6, KEY_T4 = 9, KEY_LIFT = 10, KEY_DROP = 11, KEY_REC = 33, KEY_PLAY = 34, KEY_STOP = 35, KEY_LEFT = 36, KEY_RIGHT = 37, KEY_SHIFT = 38, KEY_TAPS = 54 /* to 57, a knob pressed and let go */, KEY_BLUE_PUSH = 61, KEY_RED_PUSH = 64 };
+
+enum { A_CLICK = 1024, KNOBS = 4, DOUBLE_CLICKS = 3, SAY_MS = 5000 };
 
 // ---------------------------------------------------------------- what the loop asks for
 
@@ -201,6 +202,29 @@ static int turn_knob(const Op1fInput* e) {
     return 1;
 }
 
+// The browser's keys: T1 to T4 and the knobs pressed do the same, blue and ochre turn. Play and stop are the loop's still,
+// and the keyboard plays. A key taken when it went down is ours when it comes up, too.
+static bool taken_down[KEY_RED_PUSH + 1];
+static int browser_input(const Op1fInput* e, bool down, bool shift) {                                      // 1 taken, 0 the unit's, -1 the page's
+    if (e->what == (u32)OP1F_TURN) {
+        u32 knob = e->key & 3u;
+        if (e->key > 7u) return 0;
+        turned[knob] += e->turn;
+        int by = turned[knob] >> 10;
+        turned[knob] -= by * A_CLICK;
+        if (by && knob < 2u) ask(knob ? ASK_OCHRE : ASK_BLUE, limited(by, -100, 100));
+        return 1;
+    }
+    int key = e->key >= (u32)KEY_T1 && e->key <= (u32)KEY_T4 ? (int)e->key - KEY_T1 : e->key >= (u32)KEY_BLUE_PUSH && e->key <= (u32)KEY_RED_PUSH ? (int)e->key - KEY_BLUE_PUSH : -1;
+    if (key >= 0) {
+        if (down) { taken_down[e->key] = true; ask(ASK_KEY, key, shift || shift_down); }
+        return 1;
+    }
+    if (e->key == (u32)KEY_LIFT || e->key == (u32)KEY_REC) return 1;                                       // nothing is erased or recorded unseen
+    if ((e->key == (u32)KEY_LEFT || e->key == (u32)KEY_RIGHT) && shift) { arrow_taken[e->key - KEY_LEFT] = true; return 1; }
+    return -1;
+}
+
 extern "C" int blackout_input(const Op1fInput* e) OP1F_NAMED("blackout_input");
 extern "C" int blackout_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2) return 0;
@@ -226,17 +250,28 @@ extern "C" int blackout_input(const Op1fInput* e) {
         arrow_taken[e->key - KEY_LEFT] = false;
         return ours;
     }
+    if (e->what == (u32)OP1F_UP && e->key <= (u32)KEY_RED_PUSH && taken_down[e->key]) {
+        taken_down[e->key] = false;
+        ask(ASK_KEY_UP, e->key <= (u32)KEY_T4 ? (int)e->key - KEY_T1 : (int)e->key - KEY_BLUE_PUSH);
+        return 1;
+    }
     if (!e->mine || !ready) return 0;
     u32 host = shown_where & 1u;
     bool on = enabled[host] != 0;
-    if (e->what == (u32)OP1F_TURN) return on ? turn_knob(e) : 1;
+    if (e->what == (u32)OP1F_TURN && !browsing) return on ? turn_knob(e) : 1;
     bool down = e->what == (u32)OP1F_DOWN || e->what == (u32)OP1F_DOWN_SHIFT, shift = e->what == (u32)OP1F_DOWN_SHIFT;
+    if (browsing) {
+        int answer = browser_input(e, down, shift);
+        if (answer >= 0) return answer;
+    }
     int what = -1;
     switch (e->key) {
     case KEY_LIFT:
         if (down && on) { lifted_all = shift; lifted = 1; tell(E_LIFT, shift); }
         return 1;
-    case KEY_DROP: return 1;                               // nothing to put back here, and the screen beneath is not to
+    case KEY_DROP:                                         // with shift the patterns; alone nothing: there is nothing to put back here, and the screen beneath is not to
+        if (down && on && (shift || shift_down) && leaf.document) ask(ASK_OPEN);
+        return 1;
     case KEY_BLUE_PUSH:                                    // held in: a key sets its sound on the grid that blue has chosen
         if (down && on) { snapping = 1; tell(E_SNAP); }
         return 1;
@@ -258,76 +293,17 @@ extern "C" int blackout_input(const Op1fInput* e) {
     return 1;
 }
 
-// ---------------------------------------------------------------- kept on the unit
-
-enum { MAGIC = 0x4b434c42 /* "BLCK" */, FILE_VERSION = 1 };
-struct Kept { u16 at, len; u8 note, velocity, straight, none; };
-// hold: 1 or 0, and above its lowest 8 bits the keyboard's first note and 64, 0 where it was not kept yet. The unit keeps
-// its octave when it is switched off, and tells it only with a key; until then the page's keyboard goes by this.
-struct File { u32 magic, version; struct { int bars, grid, swing, hold; } set[HOSTS]; int count[HOSTS]; Kept notes[HOSTS * NOTES]; };
-enum { HEAD_BYTES = 8 + HOSTS * 20 };
-
-// Put together at the top of the page's own picture, which is then painted there again: it needs no memory of its own.
-static Scene scene;
-static_assert(sizeof(File) <= WIDE * TILE * 2 * 2, "the file fits into two rows of tiles");
-static File* borrowed() { scene.dirty[0] = scene.dirty[1] = (1u << ACROSS) - 1u; return (File*)(void*)scene.picture; }
-
-static void load() {
-    File& file = *borrowed();
-    int got = op1f_read(&op1f_card_blackout, FOLDER, SAVED, &file, sizeof file);
-    if (got < (int)HEAD_BYTES || file.magic != (u32)MAGIC || file.version != (u32)FILE_VERSION) return;
-    int all = 0;
-    for (int h = 0; h < HOSTS; ++h) { if (file.count[h] < 0 || file.count[h] > NOTES) return; all += file.count[h]; }
-    if (got != (int)HEAD_BYTES + all * (int)sizeof(Kept)) return;
-    const Kept* k = file.notes;
-    for (int h = 0; h < HOSTS; ++h) {
-        Loop* b = &loops[h];
-        b->bars = limited(file.set[h].bars, 1, BARS_MOST);
-        b->grid = limited(file.set[h].grid, 0, GRIDS - 1);
-        b->swing = limited(file.set[h].swing, SWING_LEAST, SWING_MOST);
-        b->hold = (file.set[h].hold & 255) != 0;
-        int base = (file.set[h].hold >> 8) - 64;
-        if (base >= PLACE_OF_KEY - 60 && base <= PLACE_OF_KEY + 60) b->base = base;
-        for (int i = 0; i < file.count[h]; ++i, ++k)
-            if (k->at < BARS_MOST * BAR && k->note < 128 && k->velocity && k->velocity < 128) add_note(b, k->at, k->note, k->velocity, k->len, k->straight ? STRAIGHT : 0, i);
-        end_edit(b);
-        b->floor = b->now;                                 // undo does not go back before the start
-    }
-}
-
-static void save() {
-    File& file = *borrowed();
-    Kept* k = file.notes;
-    file.magic = MAGIC;
-    file.version = FILE_VERSION;
-    for (int h = 0; h < HOSTS; ++h) {
-        const Loop* b = &loops[h];
-        file.set[h].bars = b->bars; file.set[h].grid = b->grid; file.set[h].swing = b->swing; file.set[h].hold = (b->hold ? 1 : 0) | (b->base + 64) << 8;
-        int n = 0;
-        for (int i = 0; i < b->top; ++i) {
-            const Note* from = &b->notes[i];
-            if (!alive(b, from)) continue;
-            k->at = from->at; k->len = from->len; k->note = from->note; k->velocity = from->velocity; k->straight = (from->flags & STRAIGHT) != 0; k->none = 0;
-            ++k; ++n;
-        }
-        file.count[h] = n;
-    }
-    int bytes = (int)HEAD_BYTES + (int)(k - file.notes) * (int)sizeof(Kept);
-    int answer = op1f_write(&op1f_card_blackout, FOLDER, SAVED, &file, (u32)bytes);
-    if (answer != bytes) op1f_log(2, LOG_FILE, 2, "blackout: %s could not be written (answer %d)", SAVED, answer);
-}
-
-// ---------------------------------------------------------------- the page
-
-static struct { u32 stood, was_on, changes, changed_at, unsaved, said_at, frames, most_painted, most_sent, hold_mark; } page;
-
-static u32 all_changes() { return loops[0].changes + loops[1].changes + (u32)loops[0].base + (u32)loops[1].base; }        // the octave is kept too
+static struct { u32 stood, was_on, said_at, frames, most_painted, most_sent, hold_mark; } page;
 
 static void show(const Op1fFrame* now) {
     if (!page.was_on) start_scene(&scene);
-    op1f_page_hold(&op1f_card_blackout, 0);
     u32 host = shown_where & 1u, picture = op1f_frame_picture(now) & 1u;
     scene.painted = scene.sent = 0;
+    if (browsing) {
+        draw_book(&scene, now, host);
+        return;
+    }
+    op1f_page_hold(&op1f_card_blackout, 0);
     draw_scene(&scene, &loops[host], (int)host, now->ms, pulse_us, now->shift != 0, (shown_how & (u32)OP1F_SHOWN_OFF) != 0);
     u32* owed = scene.owed[picture];
     if (!op1f_frame_held(now) || scene.whole[picture]) {   // the unit began the picture anew: all of it
@@ -355,13 +331,16 @@ extern "C" void blackout_frame(const Op1fFrame* now) {
     if (!ready) {
         start_loops();
         load();
-        page.changes = all_changes();
+        make_leaf();
         page.hold_mark = op1f_hold_1;
         ready = 1;
     }
     if (!page.stood && op1f_page_stand_in(&op1f_card_blackout, SEQUENCER_ASK, 0)) page.stood = 1;
     bool on = now->page == &op1f_card_blackout && now->canvas != 0 && (shown_how & (u32)OP1F_SHOWN_UP);
     if (on && !page.was_on) { page.frames = page.most_painted = page.most_sent = 0; page.said_at = now->ms; }
+    keep(now->ms, now->disk != 0);
+    use_book(shown_where & 1u, now->ms, on && !(shown_how & (u32)OP1F_SHOWN_OFF), now->disk != 0);
+    if (page.stood && leaf.stands != (browsing != SHUT) && op1f_page_stand_in(&op1f_card_blackout, SEQUENCER_ASK, browsing ? leaf.document : 0)) leaf.stands = browsing != SHUT;
     if (on) show(now);
     page.was_on = on;
     if (on && now->ms - page.said_at >= (u32)SAY_MS) {     // how fast the page really is, for whoever reads the log
@@ -370,8 +349,4 @@ extern "C" void blackout_frame(const Op1fFrame* now) {
         page.said_at = now->ms;
         page.frames = page.most_painted = page.most_sent = 0;
     }
-    u32 changes = all_changes();
-    if (changes != page.changes) { page.changes = changes; page.changed_at = now->ms; page.unsaved = 1; }
-    if (loops[0].recording || loops[1].recording) page.changed_at = now->ms;                                                  // and not at once when it ends: a write takes a while
-    if (page.unsaved && !now->disk && now->ms - page.changed_at >= (u32)SETTLE_MS) { page.unsaved = 0; save(); }
 }

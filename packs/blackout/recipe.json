@@ -4,18 +4,18 @@
   "version": 1,
   "interface": 1,
   "build": "blackout",
-  "sources": ["blackout.cpp", "blackout_card.s"],
+  "sources": ["blackout.cpp", "blackout_card.s", "blackout_pictures.s"],
   "works_with": [],
   "serves": [],
   "exports": [],
-  "pictures": [],
+  "pictures": [{ "name": "blackoutbook.svg", "file": "blackoutbook.svg.make" }],
   "card": {
     "level": 6,
     "frame": "blackout_frame",
     "pick": null,
-    "pictures": false,
+    "pictures": true,
     "input": "blackout_input",
-    "folders": [{ "shown": false }],
+    "folders": [{ "name": "blackout state", "place": "blackout", "shown": false }, { "name": "blackout", "place": "blackout-loops" }],
     "asks": [
       {
         "kind": "sequencer",

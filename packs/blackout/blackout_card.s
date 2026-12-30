@@ -25,22 +25,27 @@ op1f_card_blackout:
     .ascii "blackout"
     .fill 8, 1, 0
     .long blackout_frame
-    .long 0
+    .long op1f_art_blackout
     .long 0
     .long blackout_input
     .long op1f_card_blackout_folders
-    .long 1
+    .long 2
     .long op1f_card_blackout_asks
     .long 2
 .size op1f_card_blackout, .-op1f_card_blackout
 .global op1f_card_blackout_folders
 .type op1f_card_blackout_folders, STT_OBJECT
 op1f_card_blackout_folders:
-    .ascii "blackout"
-    .fill 8, 1, 0
+    .ascii "blackout state"
+    .fill 2, 1, 0
     .ascii "blackout"
     .fill 8, 1, 0
     .long 0
+    .ascii "blackout"
+    .fill 8, 1, 0
+    .ascii "blackout-loops"
+    .fill 2, 1, 0
+    .long 1
 .size op1f_card_blackout_folders, .-op1f_card_blackout_folders
 .global op1f_card_blackout_asks
 .type op1f_card_blackout_asks, STT_OBJECT
