@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PACK = os.path.dirname(HERE)
 sys.path.insert(0, PACK)
 sys.dont_write_bytecode = True
+import draw as d  # noqa: E402
 import make_shapes as m  # noqa: E402
 
 BOX, SHAPED, SPAN, TAG, CURRENT = range(1, 6)
@@ -140,19 +141,59 @@ def draw(items):
             f'<g clip-path="url(#page)"><rect width="{W}" height="{H}"/>\n' + "\n".join(out) + "\n</g></svg>\n")
 
 
+# The browser's page the unit draws itself. Its letters and buttons are not ours to copy: here they are drawn in the letters
+# of the mock-ups and as plain round bars, in about the same place, size and colour.
+INK = {1: "#000000", 2: "#4d7ea9", 3: "#3d6087", 4: "#2c4362", 5: "#2f3b48", 7: "#8b663c", 8: "#51493f", 9: "#cdd0c2", 10: "#a1a3a5", 11: "#5b6770", 13: "#4a4c4e", 15: "#ef3e24", 17: "#5e3530"}
+
+
+def leaf(rows, painted):
+    with open(os.path.join(PACK, "blackoutbook.svg.make"), encoding="ascii") as f:
+        page = f.read().split("\n", 4)[4]
+    for i in range(4):
+        x = i * 135 + 12
+        page += (f'<g id="t{i + 1}"><path id="t{i + 1}bg" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" d="M{x},212H{x + 51}"/>'
+                 f'<g id="t{i + 1}text"><path fill="none" stroke="#fff" d="M{x + 25.5},217V207"/></g></g>\n')
+    parts = {r[0]: (r[1] == "1", int(r[2]), int(r[3]), [int(v) / 1024 for v in r[5].split()], r[6]) for r in rows}
+    for name, (on, align, ink, at, words) in parts.items():
+        seat = re.search(rf'<g id="{name}"><path fill="none" stroke="#\w+"[^>]*d="M([\d.]+),([\d.]+)V([\d.]+)"/></g>', page)
+        if seat:
+            x, foot, top = map(float, seat.groups())
+            drawn = d.text(x, top, words.upper().rstrip(), INK[ink], (foot - top) / 6, 1.5, ("left", "centre", "right")[align]) if on and words.strip() else ""
+            page = page.replace(seat[0], drawn)
+        elif ink:
+            page = re.sub(rf'(<path id="{name}" (?:fill="none" stroke|fill))="#\w+"', rf'\1="{INK.get(ink)}"', page)
+        else:
+            if name == "book_cursor" and on:               # under the letter as it is drawn here
+                letter = round((at[6] - 11) / 14.7)
+                at[0], at[6] = 14 / 16, 9 + letter * 14 - 2
+            moved = f' transform="matrix({" ".join(n(at[i]) for i in (0, 1, 3, 4, 6, 7))})"' if at != [1, 0, 0, 0, 1, 0, 0, 0, 1] else ""
+            page = page.replace(f'<g id="{name}">', f'<g{moved}>' if on else '<g display="none">')
+    asks = parts["book_ask"][0]
+    seen = '<rect x="244" width="236" height="36"/><rect x="374" y="36" width="106" height="124"/>' if asks else '<rect x="244" width="236" height="160"/>'
+    page = re.sub(r' id="\w+"', "", page)
+    defs = re.search(r"<defs>(.*?)<clipPath", painted, re.S)[1]
+    ours = re.search(r'<rect width="480" height="224"/>\n(.*)\n</g></svg>', painted, re.S)[1]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{2 * W}" height="{2 * H}" viewBox="0 0 {W} {H}"><defs>{defs}<clipPath id="page"><rect width="{W}" height="{H}" rx="6"/></clipPath><clipPath id="seen">{seen}</clipPath></defs>'
+            f'<g clip-path="url(#page)"><rect width="{W}" height="{H}"/>\n{page.strip()}\n<g clip-path="url(#seen)">\n{ours}\n</g></g></svg>\n')
+
+
 def main():
+    global LEFT, RIGHT
     module = os.path.join(os.environ.get("OPEN_FIELD", os.path.join(PACK, "../../open-field")), "module")
     with open(os.path.join(PACK, "blackout_shapes.h"), encoding="utf-8") as f:
         assert int(re.search(r"SHAPES = (\d+)", f.read())[1]) == len(SHAPES), "make_shapes.py has other shapes"
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["c++", "-std=gnu++14", "-O1", "-w", "-DOP1F_HOST", "-Dstatic_assert(...)=", "-I" + module, "-o", t + "/still", os.path.join(PACK, "test/still.cpp")], check=True)
-        said = subprocess.run([t + "/still", *sys.argv[1:2]], check=True, capture_output=True, text=True).stdout
+        said = subprocess.run([t + "/still", *sys.argv[1:2]], check=True, capture_output=True, text=True, cwd=os.path.join(PACK, "test")).stdout
     to = os.path.join(PACK, "pictures")
     os.makedirs(to, exist_ok=True)
     for part in said.split("picture ")[1:]:
-        name, *rows = part.strip().split("\n")
+        listed, _, told = part.partition("leaf\n")
+        name, *rows = listed.strip().split("\n")
+        LEFT, RIGHT = (244, 480) if told else (34, 450)
         with open(os.path.join(to, name + ".svg"), "w", encoding="utf-8") as f:
-            f.write(draw([tuple(map(int, r.split())) for r in rows]))
+            page = draw([tuple(map(int, r.split())) for r in rows])
+            f.write(leaf([r.split("\t") for r in told.strip("\n").split("\n")], page) if told else page)
 
 
 if __name__ == "__main__":

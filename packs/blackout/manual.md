@@ -61,4 +61,21 @@ Above eight sounds the birds become dots, and the sound you played last opens up
 
 ![many sounds](pictures/many.svg)
 
+## Patterns
+
+`shift` + `drop`
+
+What you play is saved in the current pattern by itself. The list opens on it; `shift` + `drop` again closes the list.
+
+![patterns](pictures/patterns.svg)
+
+- `blue`: turn to **choose**, press to **load**, as `T1` does. While the loop plays, the new one waits for it to come round
+- `T2` or `ochre`: **name**. `blue` moves, `ochre` turns the letter. `T1` is OK, `T2` the next letter, `T3` cancels, `T4` takes a letter out
+- `T3`: **new**, an empty one; with `shift` a **copy**, and you go on in the copy
+- `T4`: **delete**. Hold all four track keys to say yes, turn a knob to say no. It does not come back
+
+![naming a pattern](pictures/name.svg)
+
+Synth and drum each have their own list, with room for 64 patterns together. In disk mode they are in the folder `blackout`.
+
 > **loop full**: there is no room for more notes. Erase some first.

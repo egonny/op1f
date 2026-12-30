@@ -111,7 +111,7 @@ static void frame_once() {
     in_frame = false;
     if (up && ready) {
         compare(browsing ? scene.picture : canvas[p]);
-        if (browsing && stands && !held) for (int y = 40; y < 160; ++y) if (memcmp(canvas[p] + y * 480 + (browsing == 3 ? 374 : 244), scene.picture + y * 480 + (browsing == 3 ? 374 : 244), (browsing == 3 ? 106 : 236) * 2)) { ++bad_frames; break; }
+        if (browsing && stands && !held) for (int y = browsing == 3 ? 40 : book.notice ? 28 : 0; y < 160; ++y) if (memcmp(canvas[p] + y * 480 + (browsing == 3 ? 374 : 244), scene.picture + y * 480 + (browsing == 3 ? 374 : 244), (browsing == 3 ? 106 : 236) * 2)) { ++bad_frames; break; }
         if (held) { painted_most = std::max(painted_most, scene.painted); sent_most = std::max(sent_most, scene.sent); painted_all += scene.painted; ++painted_frames; }
         if (after_frame) after_frame(canvas[p]);
     }

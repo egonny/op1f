@@ -24,6 +24,11 @@ static void picture(const char* name) {                    // everything in the 
     to_wire(f, scene.picture);
     fclose(f);
 }
+static void browser(const char* name) {                       // the browser: what blackout paints, and what the unit was told to draw
+    pass(60); picture(name);
+    printf("leaf\n");
+    for (auto& p : leaf_parts) { printf("%s\t%d\t%u\t%u\t%d\t", p.first.c_str(), p.second.on, p.second.align, p.second.ink & 255u, p.second.high); for (int v : p.second.m) printf("%d ", v); printf("\t%s\n", p.second.text.c_str()); }
+}
 static void still(Loop& b) { while (b.state != STOPPED) tap(35); tap(35); pass(300); }
 static void empty(Loop& b) { still(b); black_out(&b, 0); b.bars = 2; b.grid = GRID_FIRST; b.swing = STRAIGHT_SWING; pass(2500); }
 static void to_drums() { side = 1; blackout_run(0, OP1F_RUN_STOP); blackout_run(1, OP1F_RUN_ON); up = true; blackout_shown(1, OP1F_SHOWN_UP); whole_left = 3; pass(200); }
@@ -58,6 +63,13 @@ int main(int argc, char** argv) {
     beat(); for (int at : { 0, 384 }) put(D, at, 16, 100); for (int at : { 336, 720 }) put(D, at, 13, 80); end_edit(&D);
     pass(900); down(38); down(10); pass(1500); pass(560); picture("dark"); lift_up(10); lift_up(38); pass(2600);
     beat(); srand(8); for (int k : { 1, 4, 5, 11, 13, 14, 16, 18, 21 }) for (int i = 0; i < 32; ++i) if (rand() % 6 == 0) put(D, i * 24, k, 30 + rand() % 97);
-    end_edit(&D); D.chosen = 55; pass(1500); tap(34); to_pos(D, 480); pass(60); picture("many");
+    end_edit(&D); D.chosen = 55; pass(1500); tap(34); to_pos(D, 480); pass(60); picture("many"); empty(D);
+    // the patterns
+    beat(); pass(5000);
+    const std::string kept_as = files["loops/" + std::string(kept.name[1]) + ".drum"];
+    for (const char* other : { "CHORUS", "FILL", "VERSE" }) files["loops/" + std::string(other) + ".drum"] = kept_as;
+    down(38); tap(11); lift_up(38); turn(0, -9); browser("patterns");
+    tap(7); turn(0, 2); browser("name"); tap(8);
+    tap(9); down(7); browser("delete"); lift_up(7);
     return bad_frames != 0;
 }
