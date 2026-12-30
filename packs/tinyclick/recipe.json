@@ -1,0 +1,30 @@
+{
+  "about": "quickclick v6 by John Roberts made small: shift and the metronome key switch the unit's metronome off and back on from any screen, keeping its level, and beat one of every bar is a higher click. The notice is the unit's own octave popup with a metronome for its piano.",
+  "name": "tinyclick",
+  "version": 1,
+  "interface": 1,
+  "build": "tinyclick",
+  "sources": [
+    "tinyclick.cpp",
+    "tinyclick_hook.s",
+    "tinyclick_card.s",
+    "tinyclick_table.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 6,
+    "frame": "tinyclick_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "tinyclick_input",
+    "folders": [],
+    "asks": []
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}
