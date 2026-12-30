@@ -365,6 +365,33 @@ static void keeping() {
     ready = 0; page.was_on = 0; whole_left = 3; pass(100); check(birds().empty() && L.bars == 2, "a broken file is not taken");
 }
 
+static void restart_in_octave() {                          // the small keyboard after switching off and on, before any key
+    auto lit_key = [](int k) { return scene.items[blackout::AT_KEYS + 6 + k].kind != 0; };
+    auto off_and_on = [] {
+        memset(&loops, 0, sizeof loops); memset(&scene, 0, sizeof scene);
+        ready = 0; page.was_on = 0; page.unsaved = 0; whole_left = 3;
+        pass(100); blackout_run(0, OP1F_RUN_ON); pass(100);
+    };
+    for (int first : { 29, 53, 77, 101, 5 }) for (int hold = 0; hold < 2; ++hold) {
+        fresh(); L.hold = hold;
+        tap(33); note(true, 2, 100, first); pass(50); note(false, 2, 0, first); tap(35); pass(4000);
+        off_and_on();
+        check(L.base == first && lit_key(2) && !lit_key(3) && L.hold == hold && birds(first + 2).size() == 1, "after a restart its keys are lit, whatever the octave");
+        tap(34); pass(60); check(lit_key(2), "and when it plays"); tap(35);
+    }
+    fresh(); note(true, 0, 100, 53); pass(30); note(false, 0, 0, 53); pass(4000);
+    unsigned w = writes;
+    blackout_octave(0, 1); pass(4000); check(writes == w + 1, "an octave key alone is kept too");
+    off_and_on(); check(L.base == 65, "and there after a restart");
+    fresh(); add_note(&L, 0, 70, 100, 24, 0); L.changes = L.changes + 1; end_edit(&L); pass(4000);
+    int* set = (int*)&files["blackout.bin"][8]; set[3] = 1; set[7] = 1;                                     // as the version before wrote it
+    off_and_on(); check(L.base == 53 && L.hold == 1 && birds(70).size() == 1, "a file from before is taken as it was");
+    pass(4000); w = writes; note(true, 0, 100, 65); pass(30); note(false, 0, 0, 65); pass(4000);
+    check(writes == w + 1, "and one key is enough for it to be kept from then on");
+    off_and_on(); check(L.base == 65 && birds(70).size() == 1, "with the loop");
+    note(true, 0, 100, 53); pass(30); note(false, 0, 0, 53); fresh();
+}
+
 static void hits(std::vector<int> at, int key = 0) { for (int p : at) { to_pos(p); hit(key, 15); } }
 static void imprecise() {
     struct { V played, stand; const char* what; } T[] = {
@@ -803,6 +830,7 @@ int main() {
     part("many notes", many);
     part("anything", anything);
     part("keeping", keeping);
+    part("octave kept", restart_in_octave);
     part("imprecise", imprecise);
     part("other grid", other_grid);
     part("snapping", snaps);

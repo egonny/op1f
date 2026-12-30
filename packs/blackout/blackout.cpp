@@ -262,6 +262,8 @@ extern "C" int blackout_input(const Op1fInput* e) {
 
 enum { MAGIC = 0x4b434c42 /* "BLCK" */, FILE_VERSION = 1 };
 struct Kept { u16 at, len; u8 note, velocity, straight, none; };
+// hold: 1 or 0, and above its lowest 8 bits the keyboard's first note and 64, 0 where it was not kept yet. The unit keeps
+// its octave when it is switched off, and tells it only with a key; until then the page's keyboard goes by this.
 struct File { u32 magic, version; struct { int bars, grid, swing, hold; } set[HOSTS]; int count[HOSTS]; Kept notes[HOSTS * NOTES]; };
 enum { HEAD_BYTES = 8 + HOSTS * 20 };
 
@@ -283,7 +285,9 @@ static void load() {
         b->bars = limited(file.set[h].bars, 1, BARS_MOST);
         b->grid = limited(file.set[h].grid, 0, GRIDS - 1);
         b->swing = limited(file.set[h].swing, SWING_LEAST, SWING_MOST);
-        b->hold = file.set[h].hold != 0;
+        b->hold = (file.set[h].hold & 255) != 0;
+        int base = (file.set[h].hold >> 8) - 64;
+        if (base >= PLACE_OF_KEY - 60 && base <= PLACE_OF_KEY + 60) b->base = base;
         for (int i = 0; i < file.count[h]; ++i, ++k)
             if (k->at < BARS_MOST * BAR && k->note < 128 && k->velocity && k->velocity < 128) add_note(b, k->at, k->note, k->velocity, k->len, k->straight ? STRAIGHT : 0, i);
         end_edit(b);
@@ -298,7 +302,7 @@ static void save() {
     file.version = FILE_VERSION;
     for (int h = 0; h < HOSTS; ++h) {
         const Loop* b = &loops[h];
-        file.set[h].bars = b->bars; file.set[h].grid = b->grid; file.set[h].swing = b->swing; file.set[h].hold = b->hold;
+        file.set[h].bars = b->bars; file.set[h].grid = b->grid; file.set[h].swing = b->swing; file.set[h].hold = (b->hold ? 1 : 0) | (b->base + 64) << 8;
         int n = 0;
         for (int i = 0; i < b->top; ++i) {
             const Note* from = &b->notes[i];
@@ -316,6 +320,8 @@ static void save() {
 // ---------------------------------------------------------------- the page
 
 static struct { u32 stood, was_on, changes, changed_at, unsaved, said_at, frames, most_painted, most_sent, hold_mark; } page;
+
+static u32 all_changes() { return loops[0].changes + loops[1].changes + (u32)loops[0].base + (u32)loops[1].base; }        // the octave is kept too
 
 static void show(const Op1fFrame* now) {
     if (!page.was_on) start_scene(&scene);
@@ -349,7 +355,7 @@ extern "C" void blackout_frame(const Op1fFrame* now) {
     if (!ready) {
         start_loops();
         load();
-        page.changes = loops[0].changes + loops[1].changes;
+        page.changes = all_changes();
         page.hold_mark = op1f_hold_1;
         ready = 1;
     }
@@ -364,7 +370,7 @@ extern "C" void blackout_frame(const Op1fFrame* now) {
         page.said_at = now->ms;
         page.frames = page.most_painted = page.most_sent = 0;
     }
-    u32 changes = loops[0].changes + loops[1].changes;
+    u32 changes = all_changes();
     if (changes != page.changes) { page.changes = changes; page.changed_at = now->ms; page.unsaved = 1; }
     if (loops[0].recording || loops[1].recording) page.changed_at = now->ms;                                                  // and not at once when it ends: a write takes a while
     if (page.unsaved && !now->disk && now->ms - page.changed_at >= (u32)SETTLE_MS) { page.unsaved = 0; save(); }
