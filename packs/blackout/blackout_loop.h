@@ -50,7 +50,7 @@ struct Loop {
     volatile int base;                                     // the note of the keyboard's first key
     u8 before[256];                                        // the bars before an edit that doubled them
     volatile int from;                                     // where the first tick plays, while pos is -1
-    bool open, by_key, placed /* the play line was moved by hand */, begun /* the clock's jump is our own */, waits /* the count-in, for the tape's next beat */;
+    bool open, by_key, placed /* the play line was moved by hand */, begun /* the clock's jump is our own */, waits /* counting in or playing, for the tape's next beat */;
     int triggers;
 };
 
@@ -336,21 +336,22 @@ static void stop(Loop* b, u32 count) {
         end_due(true);
     }
     b->state = STOPPED;
-    b->by_key = false;
+    b->by_key = b->waits = false;
 }
 
 static void refresh(Loop* b) { for (int i = 0; i < b->top; ++i) b->notes[i].flags = (u8)(b->notes[i].flags & ~FRESH); }
 
-static void go(Loop* b, bool recording, int from) {        // the unit's clock starts with it
+static void go(Loop* b, bool recording, int from, bool waits = false) {                                   // the unit's clock starts with it, or it waits for the beat of the clock that runs with the tape
     end_edit(b);
     refresh(b);
     b->from = from;
     b->pos = -1;
     b->placed = false;
-    b->begun = true;
+    b->begun = !waits;
+    b->waits = waits;
     b->recording = recording;
     b->state = PLAYING;
-    clock_restart();
+    if (!waits) clock_restart();
 }
 
 static int start_of(const Loop* b) { return b->placed ? b->pos : 0; }                                       // where play and rec begin
@@ -613,7 +614,7 @@ static void take(Loop* b, const Event* e, u32 count, u32 ms) {
         else { end_edit(b); b->recording = 1; }
         break;
     case E_PLAY:
-        if (b->state == STOPPED) go(b, false, start_of(b));
+        if (b->state == STOPPED) go(b, false, start_of(b), tape_beat() != TAPE_STILL);
         else if (b->state == ARMED) { end_edit(b); refresh(b); b->state = COUNTIN; b->countin = -1; b->pos = start_of(b); b->waits = tape_beat() != TAPE_STILL; if (!b->waits) clock_restart(); }      // the clock that runs with the tape is left alone
         else stop(b, count);
         break;
@@ -642,7 +643,7 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
     if (was_on_page && !on_page) left_page(b, count);
     was_on_page = on_page;
     int size = length_of(b);
-    if (b->state == COUNTIN && b->waits && tape_beat() != TAPE_BETWEEN) b->waits = false;
+    if (b->waits && tape_beat() != TAPE_BETWEEN) b->waits = false;
     if (b->state == COUNTIN && !b->waits) {
         int at = b->countin + 1;
         b->countin = at;
@@ -655,7 +656,7 @@ static void tick(int host, u32 count, int pulse, bool jumped) {
             b->placed = b->begun = false;
         }
     }
-    if (b->state == PLAYING) {
+    if (b->state == PLAYING && !b->waits) {
         int pos = b->pos < 0 ? b->from : b->pos + 1;
         if (b->begun && (pos < b->from || pos > b->from + 12)) b->begun = false;
         if (jumped && !b->begun) {                         // the tape started, say: onto its beat. The jump that comes of our own start is let be: the unit may go on from 1, or a tick late, and following it would skip the first notes or play them twice

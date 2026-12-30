@@ -718,6 +718,42 @@ static void with_tape() {                                  // rec and play while
     tap(35); tap(35);
 }
 
+static void play_with_tape() {                             // play alone waits for the beat too, but only while the tape plays
+    double worst = 0, longest = 0;
+    srand(12);
+    for (int i = 0; i < 40; ++i) {
+        fresh();
+        for (int at : { 0, 96, 192 }) add_note(&L, at, 53 + at / 96, 100, 24, 0);
+        end_edit(&L);
+        const int start = i & 1 ? 96 : 0;
+        if (start) turn(0, 4);
+        clock_kind = OP1F_CLOCK_TAPE; tape_does = 2; tape_from = rand() % 12000000; tape_since = now_us; jumped = 1; pulse = 0;
+        pass(200 + rand() % 900);
+        unsigned r = restarts; size_t from = sounds.size(); double asked = now_us / 1000;
+        down(34); lift_up(34); pass(6);
+        check(L.state == PLAYING && restarts == r, "play: it is on, and the tape's clock left alone");
+        to_pos(200);
+        std::vector<double> a = heard(53, from), b = heard(54, from), c = heard(55, from);
+        check(a.size() == (start ? 0 : 1) && b.size() == 1 && c.size() == 1 && near(c[0] - b[0], 500), "from the play line, every note once");
+        double first = start ? b[0] : a[0];
+        worst = std::max(worst, std::fabs(off_beat(first, 500))); longest = std::max(longest, first - asked);
+        clock_kind = OP1F_CLOCK_OWN; tape_does = 0;
+    }
+    printf("  play with the tape: off its beat by %.1f ms at most, waits %.0f ms at most\n", worst, longest);
+    check(worst < 9 && longest < 530, "with the tape's beat, the next one");
+
+    fresh(); add_note(&L, 0, 53, 100, 24, 0); end_edit(&L); pass(300);
+    size_t from = sounds.size(); double asked = now_us / 1000;
+    tap(34); pass(40); check(heard(53, from).size() == 1 && near(heard(53, from)[0], asked, 12), "without the tape it plays at once");
+    tap(35); tap(35);
+    clock_kind = OP1F_CLOCK_TAPE; tape_from = 100; tape_since = now_us; pass(60);
+    from = sounds.size(); tap(34); pass(100); check(heard(53, from).empty() && L.pos < 0, "it waits");
+    tap(34); pass(700); check(L.state == STOPPED && heard(53, from).empty() && L.pos == 0, "play again calls it off");
+    tape_from = 100; tape_since = now_us; pass(60); tap(34); pass(60); clock_kind = OP1F_CLOCK_OWN; pass(20);
+    check(heard(53, from).size() == 1, "the tape stopped meanwhile: it plays at once");
+    fresh();
+}
+
 static long steepest;
 static double high;                                        // how much of it is at 2.2 kHz
 static long clicked(double* length = 0, bool one = true) {                  // how loud, and for how long
@@ -778,6 +814,7 @@ int main() {
     part("metronome", metronome);
     part("with the tape", with_tape);
     part("first note", first_note);
+    part("play with it", play_with_tape);
     check(bad_frames == 0, "every frame is what drawing the page whole gives");
     check(bad_paints == 0, "the unit is only asked where it may be");
     check(wrong_ends == 0, "no note is ended that was not begun");

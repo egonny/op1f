@@ -566,7 +566,7 @@ static void draw_scene(Scene* s, const Loop* b, int host, u32 ms, u32 us, bool s
 
     const int bars = b->bars, size = bars * BAR, state = b->state, pos = place_of(b);
     const u32 edit = b->now;
-    const bool running = state == PLAYING, one = bars == 1;
+    const bool running = state == PLAYING && !b->waits, one = bars == 1;
     const Mapped map = { one ? 70997 : 35499, one ? 104 : 52 };
     int start = 0;                                         // two bars are in view, those the playhead is in
     while (pos >= (start + VIEW_BARS) * BAR && start + VIEW_BARS < bars) start += VIEW_BARS;
