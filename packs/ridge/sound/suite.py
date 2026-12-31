@@ -555,14 +555,22 @@ def run_suite(do_build=True):
     fuzz_lvl_delta = abs(float(20.0 * np.log10((rms(yfz_hi) + 1e-12) / (rms(yfz_lo) + 1e-12))))
     gates['knobs_responsive'] = (bark_bright_gain > 1.5 and bark_lvl_delta <= 4.5 and bell_gain > 3.0 and fuzz_gain > 3.0 and fuzz_lvl_delta <= 4.5)
 
-    # 6e. 4-breed separation & commercial reference tracking
+    # 6e. 4-breed separation, loudness parity & commercial reference tracking
     br_wavs = {}
     for bi, tag in enumerate(('65', '73', '79', '84')):
         br_wavs[tag] = render_score_live(phrase_sc, breed=bi, fuzz=0, bell=55, wag=0, bark=60, human=1, stereo=False)
+    r73_br = rms(br_wavs['73']) + 1e-12
+    breed_lvl_db = {tag: round(float(20.0 * np.log10((rms(br_wavs[tag]) + 1e-12) / r73_br)), 2) for tag in ('65', '73', '79', '84')}
+    breed_lvl_spread = round(float(max(breed_lvl_db.values()) - min(breed_lvl_db.values())), 2)
     breed_sep = {}
-    for tag in ('65', '79', '84'):
-        breed_sep[f"{tag}_vs_73"] = round(float(compare_pair(br_wavs['73'], br_wavs[tag], align_rms=True, single_note=False, onsets=onsets_p)['score']), 2)
-    gates['breeds_distinct'] = all(v <= 85.0 for v in breed_sep.values())
+    tags_b = ('65', '73', '79', '84')
+    for i_b in range(len(tags_b)):
+        for j_b in range(i_b + 1, len(tags_b)):
+            a_t, b_t = tags_b[i_b], tags_b[j_b]
+            key_s = f"{b_t}_vs_{a_t}" if a_t == '73' else f"{a_t}_vs_{b_t}"
+            breed_sep[key_s] = round(float(compare_pair(br_wavs[a_t], br_wavs[b_t], align_rms=True, single_note=False, onsets=onsets_p)['score']), 2)
+    gates['breeds_distinct'] = all(v <= 85.0 for k_s, v in breed_sep.items() if '73' in k_s)
+    gates['breed_loudness_parity'] = (breed_lvl_spread <= 2.5)
 
     comm_ref = {}
     if SCRATCH_REFS.exists():
@@ -586,6 +594,8 @@ def run_suite(do_build=True):
         'bell_gain_db': round(bell_gain, 2),
         'fuzz_gain_db': round(fuzz_gain, 2),
         'breed_sep': breed_sep,
+        'breed_lvl_db': breed_lvl_db,
+        'breed_lvl_spread_db': breed_lvl_spread,
         'commercial_ref': comm_ref,
     }
     out['hardware'] = {
@@ -684,7 +694,9 @@ def print_report(res, base=None):
     print(f"  Hardware                : voice_bytes={hw['voice_bytes']}B, sweep_peak={hw['sweep_max_peak']:.2f}, max_click_ratio={hw['max_click_ratio']:.2f} (k={hw['worst_click_key']})")
     print(f"  Re-strike / Damper      : jump(live/rst)={pl['restrike_live_jump']:.3f}/{pl['restrike_reset_jump']:.3f} | damp={pl['damper_damp_db']:.1f}dB, buzz={pl['damper_buzz_rel_db']:+.1f}dB")
     print(f"  Knobs (bark/bell/fuzz)  : bark +{pl['bark_bright_gain_db']:.1f}dB (lvl {pl['bark_lvl_delta_db']:.1f}dB), bell +{pl['bell_gain_db']:.1f}dB, fuzz +{pl['fuzz_gain_db']:.1f}dB")
-    print(f"  4-breed sep vs '73      : " + "  ".join(f"{k}:{v:.1f}" for k, v in pl['breed_sep'].items()))
+    print(f"  4-breed sep (lower=more distinct): " + "  ".join(f"{k}:{v:.1f}" for k, v in pl['breed_sep'].items()))
+    if 'breed_lvl_db' in pl:
+        print(f"  4-breed loudness vs '73 (spread {pl['breed_lvl_spread_db']:.2f} dB): " + "  ".join(f"'{k}:{v:+.2f}dB" for k, v in pl['breed_lvl_db'].items()))
     if pl['commercial_ref']:
         print(f"  vs ToneWerk / Stage-73  : " + "  ".join(f"{k}:{v:.1f}" for k, v in pl['commercial_ref'].items()))
 

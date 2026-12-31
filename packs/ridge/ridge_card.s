@@ -95,7 +95,7 @@ op1f_card_ridge_ask_0_sounds:
 .global op1f_card_ridge_ask_0_sound_0
 .type op1f_card_ridge_ask_0_sound_0, STT_OBJECT
 op1f_card_ridge_ask_0_sound_0:
-    .ascii "{\042op1f_engine\042: \042ridgeback\042, \042adsr\042: [64, 16320, 32767, 8600, 4000, 4800, 6144, "
+    .ascii "{\042op1f_engine\042: \042ridgeback\042, \042adsr\042: [0, 16320, 32767, 32767, 4000, 4800, 6144, "
     .ascii "32767], \042fx_active\042: false, \042fx_params\042: [12000, 9000, 16000, 9000, 0, 0, 0, 0],"
     .ascii " \042fx_type\042: \042spring\042, \042knobs\042: [0, 18022, 0, 19661, 16384, 0, 0, 0], \042lfo_active"
     .ascii "\042: false, \042lfo_params\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042valu"

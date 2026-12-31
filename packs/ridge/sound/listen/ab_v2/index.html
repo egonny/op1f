@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ridgeback v2 vs Rhodes V8 Pro — Lossless 44.1 kHz A/B</title>
+<style>
+  :root { --bg:#121316; --card:#1b1d22; --fg:#f0f2f5; --muted:#9aa1ad; --acc:#ff7b29; --v8:#4ea1ff; --bd:#2b2f38; }
+  body { margin:0; padding:28px; font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif; background:var(--bg); color:var(--fg); max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:22px; }
+  .sub { color:var(--muted); margin:0 0 22px; font-size:13px; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab { background:var(--card); border:1px solid var(--bd); color:var(--fg); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .tab.active { background:var(--acc); border-color:var(--acc); color:#111; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  @media(max-width:720px){ .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 2px; font-size:16px; display:flex; justify-content:space-between; align-items:center; }
+  .card .meta { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  .btns { display:flex; gap:8px; margin-bottom:10px; }
+  button.ab { flex:1; padding:10px; border-radius:8px; border:1px solid var(--bd); background:#23262e; color:var(--fg); font-weight:600; cursor:pointer; }
+  button.ab.playing-ours { background:var(--acc); color:#111; border-color:var(--acc); }
+  button.ab.playing-v8   { background:var(--v8); color:#111; border-color:var(--v8); }
+  button.stop { padding:10px 14px; border-radius:8px; border:1px solid var(--bd); background:#23262e; color:var(--muted); cursor:pointer; }
+  .bar { height:6px; background:#2a2e38; border-radius:3px; overflow:hidden; cursor:pointer; }
+  .fill { height:100%; width:0%; background:var(--acc); transition:width 60ms linear; }
+  .fill.v8 { background:var(--v8); }
+  .badge { font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px; background:#262a33; color:var(--muted); }
+  .note { margin-top:20px; font-size:12px; color:var(--muted); }
+</style></head><body>
+<h1>Ridgeback (OP-1F Blackfin) vs Rhodes V8 Pro — Lossless 44.1 kHz A/B</h1>
+<p class="sub">Uncompressed 16-bit 44.1 kHz PCM WAVs (zero ADPCM compression), exact 6-voice polyphony with OP-1F velocity scaling, loudness-matched per pair. Click <b>Ridgeback</b> and <b>Rhodes V8 Pro</b> mid-playback for instant seamless A/B switching.</p>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<p class="note">Tip: Switch between eras on the same phrase to hear '65 (long felt sustain, dark Suitcase) vs '73 (balanced MK1) vs '79 (snappy early-bloom bell MK2) vs '84 (full low end + bright Mark V shimmer).</p>
+<script>
+const ERAS = [
+  {id:'65', name:"'65 Sparkletop", sub:"Felt hammers + Suitcase · long sustain, dark warm LP"},
+  {id:'73', name:"'73 Mark I",     sub:"Restored MK1 (flat EQ) · classic balanced Rhodes"},
+  {id:'79', name:"'79 Mark II",    sub:"MK2 Stage 1980 · early-bloom bark & prominent bell"},
+  {id:'84', name:"'84 Mark V",     sub:"MKV 1984 · full low end + bright glassy presence"},
+];
+const PHRASES = [
+  {id:'chords_warm',            name:'Warm Chords'},
+  {id:'groove_dynamic',         name:'Funk Groove'},
+  {id:'treble_ballad_restrike', name:'Treble Bell & Re-Strike'},
+];
+let curPhrase = PHRASES[0].id;
+let active = null; // {era, side, audio, fill, btnO, btnV}
+
+function stopActive() {
+  if (!active) return;
+  active.audio.pause();
+  active.btnO.classList.remove('playing-ours');
+  active.btnV.classList.remove('playing-v8');
+  active = null;
+}
+
+const audioCache = {};
+function getAudio(src) {
+  if (!audioCache[src]) { const a = new Audio(src); a.preload = 'auto'; audioCache[src] = a; }
+  return audioCache[src];
+}
+
+function render() {
+  stopActive();
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  PHRASES.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (p.id === curPhrase ? ' active' : '');
+    b.textContent = p.name;
+    b.onclick = () => { curPhrase = p.id; render(); };
+    tabs.appendChild(b);
+  });
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  ERAS.forEach(e => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2><span>${e.name}</span><span class="badge">16-bit WAV</span></h2>
+      <div class="meta">${e.sub}</div>
+      <div class="btns">
+        <button class="ab" data-s="ours">▶ Ridgeback</button>
+        <button class="ab" data-s="v8">▶ Rhodes V8 Pro</button>
+        <button class="stop">■</button>
+      </div>
+      <div class="bar"><div class="fill"></div></div>`;
+    const btnO = card.querySelector('[data-s="ours"]');
+    const btnV = card.querySelector('[data-s="v8"]');
+    const btnS = card.querySelector('.stop');
+    const bar = card.querySelector('.bar');
+    const fill = card.querySelector('.fill');
+
+    const play = (side) => {
+      const src = `${side === 'ours' ? 'ridge' : 'v8pro'}_${e.id}_${curPhrase}.wav?v=1798680181`;
+      const a = getAudio(src);
+      let seekTo = 0;
+      if (active && active.era === e.id && active.side !== side && !active.audio.paused) {
+        seekTo = active.audio.currentTime;
+      }
+      if (active && active.era === e.id && active.side === side) {
+        stopActive();
+        return;
+      }
+      stopActive();
+      a.currentTime = seekTo;
+      a.play();
+      fill.className = 'fill' + (side === 'v8' ? ' v8' : '');
+      (side === 'ours' ? btnO : btnV).classList.add(side === 'ours' ? 'playing-ours' : 'playing-v8');
+      active = {era: e.id, side, audio: a, fill, btnO, btnV};
+      a.ontimeupdate = () => { if (a.duration) fill.style.width = (100 * a.currentTime / a.duration) + '%'; };
+      a.onended = () => { if (active && active.audio === a) { fill.style.width = '0%'; stopActive(); } };
+    };
+    btnO.onclick = () => play('ours');
+    btnV.onclick = () => play('v8');
+    btnS.onclick = () => { if (active && active.era === e.id) { fill.style.width = '0%'; stopActive(); } };
+    bar.onclick = (ev) => {
+      if (active && active.era === e.id && active.audio.duration) {
+        const rect = bar.getBoundingClientRect();
+        active.audio.currentTime = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) * active.audio.duration;
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+render();
+</script></body></html>

@@ -1,0 +1,1164 @@
+{
+  "bpm": 120,
+  "tpq": 480,
+  "notes": [
+    {
+      "name": "E1_ppp",
+      "midi": 28,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 0.5,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 4.2
+    },
+    {
+      "name": "E1_mp",
+      "midi": 28,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 4.2,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 7.9
+    },
+    {
+      "name": "E1_mf",
+      "midi": 28,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 7.9,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 11.6
+    },
+    {
+      "name": "E1_f",
+      "midi": 28,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 11.6,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 15.3
+    },
+    {
+      "name": "E1_ff",
+      "midi": 28,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 15.3,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 19.0
+    },
+    {
+      "name": "A1_ppp",
+      "midi": 33,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 19.0,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 22.7
+    },
+    {
+      "name": "A1_mp",
+      "midi": 33,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 22.7,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 26.4
+    },
+    {
+      "name": "A1_mf",
+      "midi": 33,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 26.4,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 30.1
+    },
+    {
+      "name": "A1_f",
+      "midi": 33,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 30.1,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 33.8
+    },
+    {
+      "name": "A1_ff",
+      "midi": 33,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 33.8,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 37.5
+    },
+    {
+      "name": "D2_ppp",
+      "midi": 38,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 37.5,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 41.2
+    },
+    {
+      "name": "D2_mp",
+      "midi": 38,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 41.2,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 44.9
+    },
+    {
+      "name": "D2_mf",
+      "midi": 38,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 44.9,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 48.6
+    },
+    {
+      "name": "D2_f",
+      "midi": 38,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 48.6,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 52.3
+    },
+    {
+      "name": "D2_ff",
+      "midi": 38,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 52.3,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 56.0
+    },
+    {
+      "name": "G2_ppp",
+      "midi": 43,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 56.0,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 59.7
+    },
+    {
+      "name": "G2_mp",
+      "midi": 43,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 59.7,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 63.4
+    },
+    {
+      "name": "G2_mf",
+      "midi": 43,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 63.4,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 67.1
+    },
+    {
+      "name": "G2_f",
+      "midi": 43,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 67.1,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 70.8
+    },
+    {
+      "name": "G2_ff",
+      "midi": 43,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 70.8,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 74.5
+    },
+    {
+      "name": "C3_ppp",
+      "midi": 48,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 74.5,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 78.2
+    },
+    {
+      "name": "C3_mp",
+      "midi": 48,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 78.2,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 81.9
+    },
+    {
+      "name": "C3_mf",
+      "midi": 48,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 81.9,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 85.6
+    },
+    {
+      "name": "C3_f",
+      "midi": 48,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 85.6,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 89.3
+    },
+    {
+      "name": "C3_ff",
+      "midi": 48,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 89.3,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 93.0
+    },
+    {
+      "name": "F3_ppp",
+      "midi": 53,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 93.0,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 96.7
+    },
+    {
+      "name": "F3_mp",
+      "midi": 53,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 96.7,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 100.4
+    },
+    {
+      "name": "F3_mf",
+      "midi": 53,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 100.4,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 104.1
+    },
+    {
+      "name": "F3_f",
+      "midi": 53,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 104.1,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 107.8
+    },
+    {
+      "name": "F3_ff",
+      "midi": 53,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 107.8,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 111.5
+    },
+    {
+      "name": "B3_ppp",
+      "midi": 59,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 111.5,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 115.2
+    },
+    {
+      "name": "B3_mp",
+      "midi": 59,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 115.2,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 118.9
+    },
+    {
+      "name": "B3_mf",
+      "midi": 59,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 118.9,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 122.6
+    },
+    {
+      "name": "B3_f",
+      "midi": 59,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 122.6,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 126.3
+    },
+    {
+      "name": "B3_ff",
+      "midi": 59,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 126.3,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 130.0
+    },
+    {
+      "name": "E4_ppp",
+      "midi": 64,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 130.0,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 133.7
+    },
+    {
+      "name": "E4_mp",
+      "midi": 64,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 133.7,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 137.4
+    },
+    {
+      "name": "E4_mf",
+      "midi": 64,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 137.4,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 141.1
+    },
+    {
+      "name": "E4_f",
+      "midi": 64,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 141.1,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 144.8
+    },
+    {
+      "name": "E4_ff",
+      "midi": 64,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 144.8,
+      "dur_sec": 3.0,
+      "release_sec": 0.7,
+      "end_sec": 148.5
+    },
+    {
+      "name": "A4_ppp",
+      "midi": 69,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 148.5,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 151.4
+    },
+    {
+      "name": "A4_mp",
+      "midi": 69,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 151.4,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 154.3
+    },
+    {
+      "name": "A4_mf",
+      "midi": 69,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 154.3,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 157.2
+    },
+    {
+      "name": "A4_f",
+      "midi": 69,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 157.2,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 160.1
+    },
+    {
+      "name": "A4_ff",
+      "midi": 69,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 160.1,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 163.0
+    },
+    {
+      "name": "D5_ppp",
+      "midi": 74,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 163.0,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 165.9
+    },
+    {
+      "name": "D5_mp",
+      "midi": 74,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 165.9,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 168.8
+    },
+    {
+      "name": "D5_mf",
+      "midi": 74,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 168.8,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 171.7
+    },
+    {
+      "name": "D5_f",
+      "midi": 74,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 171.7,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 174.6
+    },
+    {
+      "name": "D5_ff",
+      "midi": 74,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 174.6,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 177.5
+    },
+    {
+      "name": "A5_ppp",
+      "midi": 81,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 177.5,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 180.4
+    },
+    {
+      "name": "A5_mp",
+      "midi": 81,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 180.4,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 183.3
+    },
+    {
+      "name": "A5_mf",
+      "midi": 81,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 183.3,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 186.2
+    },
+    {
+      "name": "A5_f",
+      "midi": 81,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 186.2,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 189.1
+    },
+    {
+      "name": "A5_ff",
+      "midi": 81,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 189.1,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 192.0
+    },
+    {
+      "name": "E6_ppp",
+      "midi": 88,
+      "vel_label": "ppp",
+      "vel": 26,
+      "start_sec": 192.0,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 194.9
+    },
+    {
+      "name": "E6_mp",
+      "midi": 88,
+      "vel_label": "mp",
+      "vel": 52,
+      "start_sec": 194.9,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 197.8
+    },
+    {
+      "name": "E6_mf",
+      "midi": 88,
+      "vel_label": "mf",
+      "vel": 78,
+      "start_sec": 197.8,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 200.7
+    },
+    {
+      "name": "E6_f",
+      "midi": 88,
+      "vel_label": "f",
+      "vel": 102,
+      "start_sec": 200.7,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 203.6
+    },
+    {
+      "name": "E6_ff",
+      "midi": 88,
+      "vel_label": "ff",
+      "vel": 124,
+      "start_sec": 203.6,
+      "dur_sec": 2.2,
+      "release_sec": 0.7,
+      "end_sec": 206.5
+    }
+  ],
+  "phrases": [
+    {
+      "name": "chords_warm",
+      "start_sec": 207.0,
+      "end_sec": 215.5,
+      "events": [
+        [
+          0.0,
+          1.85,
+          50,
+          74
+        ],
+        [
+          0.012,
+          1.838,
+          57,
+          70
+        ],
+        [
+          0.024,
+          1.826,
+          60,
+          72
+        ],
+        [
+          0.036,
+          1.814,
+          64,
+          76
+        ],
+        [
+          0.048,
+          1.802,
+          69,
+          74
+        ],
+        [
+          2.0,
+          1.85,
+          43,
+          76
+        ],
+        [
+          2.012,
+          1.838,
+          53,
+          72
+        ],
+        [
+          2.024,
+          1.826,
+          59,
+          74
+        ],
+        [
+          2.036,
+          1.814,
+          64,
+          78
+        ],
+        [
+          2.048,
+          1.802,
+          69,
+          75
+        ],
+        [
+          4.0,
+          1.85,
+          48,
+          74
+        ],
+        [
+          4.012,
+          1.838,
+          55,
+          70
+        ],
+        [
+          4.024,
+          1.826,
+          59,
+          73
+        ],
+        [
+          4.036,
+          1.814,
+          62,
+          76
+        ],
+        [
+          4.048,
+          1.802,
+          67,
+          74
+        ],
+        [
+          6.0,
+          1.95,
+          45,
+          78
+        ],
+        [
+          6.012,
+          1.938,
+          55,
+          74
+        ],
+        [
+          6.024,
+          1.926,
+          61,
+          76
+        ],
+        [
+          6.036,
+          1.914,
+          64,
+          80
+        ],
+        [
+          6.048,
+          1.902,
+          72,
+          82
+        ]
+      ]
+    },
+    {
+      "name": "groove_dynamic",
+      "start_sec": 216.0,
+      "end_sec": 224.5,
+      "events": [
+        [
+          0.0,
+          0.35,
+          36,
+          118
+        ],
+        [
+          0.0,
+          0.35,
+          48,
+          110
+        ],
+        [
+          0.0,
+          0.3,
+          58,
+          108
+        ],
+        [
+          0.0,
+          0.3,
+          62,
+          114
+        ],
+        [
+          0.0,
+          0.3,
+          67,
+          116
+        ],
+        [
+          0.5,
+          0.22,
+          60,
+          64
+        ],
+        [
+          0.5,
+          0.22,
+          64,
+          66
+        ],
+        [
+          0.75,
+          0.4,
+          36,
+          122
+        ],
+        [
+          0.75,
+          0.35,
+          58,
+          116
+        ],
+        [
+          0.75,
+          0.35,
+          63,
+          120
+        ],
+        [
+          0.75,
+          0.35,
+          67,
+          122
+        ],
+        [
+          1.5,
+          0.3,
+          41,
+          106
+        ],
+        [
+          1.5,
+          0.28,
+          60,
+          96
+        ],
+        [
+          1.5,
+          0.28,
+          65,
+          102
+        ],
+        [
+          1.5,
+          0.28,
+          69,
+          104
+        ],
+        [
+          2.0,
+          0.45,
+          43,
+          120
+        ],
+        [
+          2.0,
+          0.4,
+          59,
+          112
+        ],
+        [
+          2.0,
+          0.4,
+          65,
+          118
+        ],
+        [
+          2.0,
+          0.4,
+          71,
+          124
+        ],
+        [
+          2.75,
+          0.25,
+          41,
+          88
+        ],
+        [
+          2.75,
+          0.25,
+          62,
+          82
+        ],
+        [
+          2.75,
+          0.25,
+          67,
+          86
+        ],
+        [
+          3.25,
+          0.65,
+          36,
+          124
+        ],
+        [
+          3.25,
+          0.65,
+          48,
+          118
+        ],
+        [
+          3.25,
+          0.6,
+          58,
+          118
+        ],
+        [
+          3.25,
+          0.6,
+          64,
+          122
+        ],
+        [
+          3.25,
+          0.6,
+          69,
+          124
+        ],
+        [
+          3.25,
+          0.6,
+          74,
+          122
+        ],
+        [
+          4.25,
+          0.5,
+          45,
+          62
+        ],
+        [
+          4.25,
+          0.5,
+          55,
+          58
+        ],
+        [
+          4.25,
+          0.5,
+          60,
+          62
+        ],
+        [
+          4.25,
+          0.5,
+          64,
+          65
+        ],
+        [
+          5.0,
+          0.5,
+          43,
+          74
+        ],
+        [
+          5.0,
+          0.5,
+          53,
+          70
+        ],
+        [
+          5.0,
+          0.5,
+          59,
+          74
+        ],
+        [
+          5.0,
+          0.5,
+          64,
+          78
+        ],
+        [
+          5.75,
+          0.4,
+          41,
+          96
+        ],
+        [
+          5.75,
+          0.4,
+          57,
+          94
+        ],
+        [
+          5.75,
+          0.4,
+          62,
+          98
+        ],
+        [
+          5.75,
+          0.4,
+          67,
+          100
+        ],
+        [
+          6.25,
+          1.5,
+          36,
+          124
+        ],
+        [
+          6.25,
+          1.5,
+          48,
+          120
+        ],
+        [
+          6.25,
+          1.5,
+          55,
+          116
+        ],
+        [
+          6.25,
+          1.5,
+          59,
+          120
+        ],
+        [
+          6.25,
+          1.5,
+          64,
+          124
+        ],
+        [
+          6.25,
+          1.5,
+          69,
+          124
+        ]
+      ]
+    },
+    {
+      "name": "treble_ballad_restrike",
+      "start_sec": 225.0,
+      "end_sec": 233.5,
+      "events": [
+        [
+          0.0,
+          1.4,
+          60,
+          68
+        ],
+        [
+          0.0,
+          1.4,
+          67,
+          65
+        ],
+        [
+          0.05,
+          1.1,
+          74,
+          76
+        ],
+        [
+          0.4,
+          0.9,
+          79,
+          86
+        ],
+        [
+          0.75,
+          1.2,
+          83,
+          94
+        ],
+        [
+          1.15,
+          1.4,
+          86,
+          88
+        ],
+        [
+          2.6,
+          0.22,
+          64,
+          58
+        ],
+        [
+          2.85,
+          0.22,
+          64,
+          78
+        ],
+        [
+          3.1,
+          0.22,
+          64,
+          98
+        ],
+        [
+          3.35,
+          0.55,
+          64,
+          118
+        ],
+        [
+          4.0,
+          0.22,
+          69,
+          64
+        ],
+        [
+          4.25,
+          0.22,
+          69,
+          88
+        ],
+        [
+          4.5,
+          0.65,
+          69,
+          112
+        ],
+        [
+          5.3,
+          1.1,
+          48,
+          38
+        ],
+        [
+          5.3,
+          1.1,
+          55,
+          36
+        ],
+        [
+          5.3,
+          1.1,
+          62,
+          38
+        ],
+        [
+          5.3,
+          1.1,
+          67,
+          40
+        ],
+        [
+          5.3,
+          1.1,
+          71,
+          42
+        ],
+        [
+          6.6,
+          1.6,
+          48,
+          120
+        ],
+        [
+          6.6,
+          1.6,
+          55,
+          116
+        ],
+        [
+          6.6,
+          1.6,
+          62,
+          118
+        ],
+        [
+          6.6,
+          1.6,
+          67,
+          122
+        ],
+        [
+          6.6,
+          1.6,
+          71,
+          124
+        ]
+      ]
+    }
+  ],
+  "total_sec": 234.5
+}

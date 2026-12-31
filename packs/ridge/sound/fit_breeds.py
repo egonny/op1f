@@ -16,17 +16,12 @@ from v6 import EQ6, fast_coch
 from v8 import voice8
 from perceptual import compare_pair, REGISTERS
 
-import os
 SCRATCH = pathlib.Path(os.environ.get('RIDGE_SCRATCH', 'scratch'))
-P8 = {int(k): q for k, q in json.load(open('v8.json')).items()}
-for k, q in P8.items():
-    have = [v for l, v in zip((5, 4, 3, 2, 1), VS) if f'{k}_{l}' in D]
-    a = [np.log(q[AN[VS.index(v)]]) for v in have]
-    for n, v in zip(AN, VS):
-        if v not in have:
-            q[n] = float(np.exp(np.interp(v, have, a) if have[0] < v < have[-1] else (a[-1] + 1.4 * np.log(v / have[-1]) if v > have[-1] else a[0] + 1.4 * np.log(v / have[0]))))
+P8 = {int(k): q for k, q in json.load(open('v9.json')).items()}
+EQ_BASE = np.zeros_like(EQ6)
 
 EQ_FREQS = np.log2([70.0, 200.0, 550.0, 1400.0, 3500.0, 7000.0])
+EQ_FREQS_7 = np.log2([70.0, 200.0, 550.0, 1400.0, 3200.0, 6500.0, 11000.0])
 NB = int(1.0 * SR)
 
 def interp_zone(k, lo, mid, hi):
@@ -37,8 +32,10 @@ def interp_zone(k, lo, mid, hi):
     return mid + t * (hi - mid)
 
 def breed_eq(spec):
-    delta = np.interp(KN, EQ_FREQS, spec['eq_d'])
-    return EQ6 + delta
+    eq_d = spec['eq_d']
+    ef = EQ_FREQS_7 if len(eq_d) == 7 else EQ_FREQS
+    delta = np.interp(KN, ef, eq_d)
+    return EQ_BASE + delta
 
 def apply_breed(q_base, k, spec):
     """Apply BreedSpec modifier to an anchor-key parameter dict (1:1 with Blackfin strike())."""
@@ -49,6 +46,7 @@ def apply_breed(q_base, k, spec):
     q['pw'] = float(np.clip(q.get('pw', 1.0) * spec.get('pw_mul', 1.0), 0.45, 2.2))
     q['y0'] = float(np.clip(q['y0'] * spec['y0_mul'], 0.06, 2.2))
     q['c2'] = float(np.clip(q['c2'] * spec['c2_mul'], -0.45, 0.45))
+    q['c3'] = float(np.clip(q['c3'] * spec.get('c3_mul', 1.0), -0.45, 0.45))
     q['tc'] = float(np.clip(q['tc'] * spec['tc_mul'], 0.35, 10.0))
     q['hc'] = float(np.clip(q.get('hc', 0.0) + spec['hc_add'], 0.0, 5.0))
     m7_m = interp_zone(k, spec['m7_lo'], 0.5 * (spec['m7_lo'] + spec['m7_hi']), spec['m7_hi'])
@@ -56,6 +54,9 @@ def apply_breed(q_base, k, spec):
     q['m7f'] = float(np.clip(q.get('m7f', 0.0) * spec['m7f_mul'], 0.0, 6.0))
     q['m20'] = q['m20'] * spec['m20_mul']
     q['m39'] = q['m39'] * spec['m20_mul']
+    bd_m = spec.get('bell_d_mul', 1.0)
+    for dk in ('d7', 'd20', 'd39', 'd7f'):
+        if dk in q: q[dk] = q[dk] * bd_m
     for bk in ('th', 'bar', 'cp', 'f0', 'f1', 'f2'):
         q[bk] = q[bk] * spec['body_mul']
     q['d0'] = q['d0'] * spec['d0_mul']
@@ -67,15 +68,22 @@ def apply_breed(q_base, k, spec):
 def render_key_breed(k, v, spec, n=NB):
     q_anc = min(KEYS, key=lambda z: abs(z - k))
     p = apply_breed(P8[q_anc], k, spec)
+    vc = spec.get('vel_curve', 0.0)
+    if vc != 0.0:
+        vm = float(np.clip(1.0 + vc * (v - 1.0), 1200.0 / 4096.0, 6500.0 / 4096.0))
+        for an in AN:
+            p[an] = p[an] * vm
     fn = 440.0 * 2 ** ((k - 69) / 12.0)
-    r3 = (R7[q_anc], R20[q_anc], R39[q_anc])
+    det = spec.get('m7_detune', 1.0)
+    r3 = (min(7.25, R7[q_anc]) * det, R20[q_anc] * det, R39[q_anc] * det)
     E = breed_eq(spec)
     return voice8(fn, n, p, v, r3, -p['pull'] if q_anc < 59 else 0.0, 0.0, eq=True, os=2, E=E)
 
 NEUTRAL_SPEC = dict(
-    drv_lo=1.0, drv_mid=1.0, drv_hi=1.0, pw_mul=1.0, y0_mul=1.0, c2_mul=1.0,
+    drv_lo=1.0, drv_mid=1.0, drv_hi=1.0, pw_mul=1.0, y0_mul=1.0, c2_mul=1.0, c3_mul=1.0,
     tc_mul=1.0, hc_add=0.0, m7_lo=1.0, m7_hi=1.0, m7f_mul=1.0, m20_mul=1.0,
-    body_mul=1.0, d0_mul=1.0, nz_mul=1.0, nf_mul=1.0, kn_mul=1.0,
+    bell_d_mul=1.0, m7_detune=1.0, body_mul=1.0, d0_mul=1.0, nz_mul=1.0, nf_mul=1.0,
+    kn_mul=1.0, vel_curve=0.0, dry_warm=0,
     eq_d=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
 )
 

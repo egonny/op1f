@@ -19,7 +19,7 @@ int main() {
                     for (int i = 0; i < 128; ++i) {
                         double a = fabs(outL[i] / 2147483648.0);
                         if (a > top) { top = a; worst_k = k; worst_v = vel; }
-                        if (outL[i] == 2147483520 || outL[i] == -2147483520) ++hit;
+                        if (outL[i] >= 2147000000 || outL[i] <= -2147000000) ++hit;
                     }
                 }
             }
@@ -43,7 +43,7 @@ int main() {
                     double aL = fabs(outL[i] / 2147483648.0), aR = fabs(outR[i] / 2147483648.0);
                     if (aL > xtop) xtop = aL;
                     if (aR > xtop) xtop = aR;
-                    if (outL[i] == 2147483520 || outL[i] == -2147483520 || outR[i] == 2147483520 || outR[i] == -2147483520) ++xhit;
+                    if (outL[i] >= 2147000000 || outL[i] <= -2147000000 || outR[i] >= 2147000000 || outR[i] <= -2147000000) ++xhit;
                 }
             }
         }
