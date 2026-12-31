@@ -36,7 +36,6 @@ extern "C" void ridge_reset(unsigned slot, unsigned, void* state) {
     zero_voice(state);
     u32 s = slot & (u32)(SLOTS - 1);
     if (wag_lfo[s].gL == 0 && wag_lfo[s].gR == 0) { wag_lfo[s].gL = wag_lfo[s].gR = 32767; }
-    wag_seen[s] = 0u;
 }
 
 static inline int clamp_val(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }

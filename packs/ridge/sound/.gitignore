@@ -1,6 +1,9 @@
 # fetched by get_recordings.sh
 jr/
 w/
+# recorded by capture_v8.py
+v8_*/
+v8_*.zip
 # made here
 *.wav
 *.png

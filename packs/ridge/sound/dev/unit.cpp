@@ -24,7 +24,7 @@ static void test(){
         {101900000u,127,3,50,100,60}
     };
     u32 sum=0;
-    WagLfo lfo = { 0u, 32767, 32767 };
+    WagLfo lfo = { 0u, 32767, 32767, 32767, 32767 };
     for(int p=0;p<7;++p){
         std::memset(&v, 0, sizeof v);
         Params par = { P[p].fz, P[p].bl, P[p].wg, 60, P[p].br, 1 };

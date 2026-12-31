@@ -9,7 +9,7 @@ void note(u32 step, int vel, int blocks, int off, int* out) {
 }
 void note_ex(u32 step, int vel, int blocks, int off, int breed, int fuzz, int bell, int wag, int bark, int human, int* outL, int* outR) {
     Voice v; std::memset(&v, 0, sizeof v);
-    WagLfo lfo = { 0u, 32767, 32767 };
+    WagLfo lfo = { 0u, 32767, 32767, 32767, 32767 };
     Params p = { fuzz, bell, wag, bark, breed, human };
     for (int b = 0; b < blocks; ++b) {
         if (wag > 0) step_wag(&lfo, wag, breed);
@@ -43,7 +43,7 @@ void render_poly(int n_ev, const int* ev_blk, const int* ev_off, const u32* ev_s
     bool v_beg[NV], v_end[NV];
     std::memset(v, 0, sizeof v);
     for (int i = 0; i < NV; ++i) { v_key[i] = -1; v_off[i] = -1; v_age[i] = 0; v_step[i] = 0; v_vel[i] = 0; v_beg[i] = v_end[i] = false; }
-    WagLfo lfo = { 0u, 32767, 32767 };
+    WagLfo lfo = { 0u, 32767, 32767, 32767, 32767 };
     Params p = { fuzz, bell, wag, bark, breed, human };
     int tmpL[ROD_FRAMES], tmpR[ROD_FRAMES];
     std::memset(outL, 0, (size_t)total_blocks * ROD_FRAMES * sizeof(int));

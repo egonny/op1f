@@ -29,7 +29,7 @@ int main() {
     }
     // Extreme knobs + stereo wag + rapid re-strike stress test across all 4 breeds
     double xtop = 0; int xhit = 0;
-    WagLfo lfo = { 0u, 32767, 32767 };
+    WagLfo lfo = { 0u, 32767, 32767, 32767, 32767 };
     for (int br = 0; br < 4; ++br) {
         Params xp = { 100, 100, 100, 100, br, 1 };
         for (int k = 28; k <= 96; k += 8) {

@@ -13,7 +13,7 @@
 #include "ridge_rods.h"
 namespace ridge {
 typedef unsigned int u32;
-enum { ROD_FRAMES = 128, HALF = 64, PARTS = 7, BODY_END = 6, KNOCK = 6, FRAME = 3, NEAR_NOTHING = 600 };
+enum { ROD_FRAMES = 128, HALF = 64, NEAR_NOTHING = 600 };
 
 #ifdef __bfin__
 static inline int times15(int a, int b) { int y; asm("A1 = %2.L * %1.L (M, IS);\n\tA1 = A1 >>> 15;\n\t%0 = (A1 += %1.H * %2.L);" : "=W"(y) : "d"(a), "d"(b) : "A1"); return y; }
@@ -65,7 +65,7 @@ struct Params {
 };
 static inline Params default_params(int breed = 1, int human = 1) { Params p = { 0, 55, 0, 60, breed, human }; return p; }
 
-struct WagLfo { u32 phase; int gL, gR; };
+struct WagLfo { u32 phase; int gL, gR, fromL, fromR; };   // the gains at this block's end, and at its start
 
 struct Turn { int e, down; };
 struct Part { int x, y, push, lose; Turn t; };
@@ -73,12 +73,11 @@ struct Voice {
     u32 sounding, step, base_step, age, noise, strike_rng, at, pace;
     u32 res_off, res_pos, res_step, res_len;
     int res_g, res_env;
-    int key, key_w, breed, note, let, damp_ramp, has_bend, last, lastR, steal, swing, tick, nz_lp, nz_hp, nramp, gain, still, tlp, fuzz_lp, gain_down, prev_y, before;
-    int side, c2, c3, tilt, lose_still, lose_loud, damp_rod, damp_part, rel_amp, rel_buzz, roar, lin_h1;
-    Part rod, part[PARTS];
+    int key, breed, note, cents, let, damp_ramp, has_bend, last, lastR, steal, swing, tick, nz_lp, nz_hp, nramp, gain, still, tlp, fuzz_lp, gain_down, before;
+    int side, c2, c3, tilt, lose_still, lose_loud, damp_rod, damp_part, rel_amp, rel_buzz;
+    Part rod, thud;
     int eq[EQS][2];
-    short hand[HALF + HALF / 4 + 4];
-    int mid[HALF], slow[HALF / 4], slow_last;
+    short hand[HALF];
 };
 
 static Turn turn_of(u32 inc) {
@@ -132,53 +131,26 @@ static inline int field(const int* fld, int y) {
     int u = y + 0x40000000;
     const int* f = fld + ((u >> 22) << 1);
     int part = (u >> 7) & 0x7fff, s = f[1];
-    return f[0] + times15(s + times15((f[3] - s) >> 1, part), part);
+    // The last 7 bits of the place count too: the pickup hears differences, which for a low note are a hundredth of the swing.
+    return f[0] + times15(s + times15((f[3] - s) >> 1, part), part) + (((s >> 10) * (u & 127)) >> 12);
 }
+// y + c2 y^2 + c3 y^3. The square takes both halves of y: with the upper one alone a soft bass note had 7 bits, and hissed.
 static inline int warp_rod(int y, int c2, int c3) {
-    int s = y >> 15;
-    if (s > 32767) s = 32767; else if (s < -32768) s = -32768;
-    int y2 = times15(y, s);
-    int w = times15(y2, c2);
-    if (c3) w += times15(times15(y2, s), c3) * 2;
-    return y + w;
+    int s = y >> 15;                                       // y stays within +-2^29, so this within 15 bits
+    int y2 = times15(y, s) + ((s * (y & 0x7fff)) >> 15);
+    return y + times15(y2, c2) + times15(times15(y2, s), c3) * 2;
 }
 static __attribute__((noinline)) void warp_buf(int* out, int c2, int c3) {
-    if (c3) {
-        for (u32 k = HALF; k; --k) {
-            int y = *out;
-            int s = y >> 15;
-            if (s > 32767) s = 32767; else if (s < -32768) s = -32768;
-            int y2 = times15(y, s);
-            *out++ = y + times15(y2, c2) + times15(times15(y2, s), c3) * 2;
-        }
-    } else {
-        for (u32 k = HALF; k; --k) {
-            int y = *out;
-            int s = y >> 15;
-            if (s > 32767) s = 32767; else if (s < -32768) s = -32768;
-            *out++ = y + times15(times15(y, s), c2);
-        }
-    }
+    for (u32 k = HALF; k; --k) { *out = warp_rod(*out, c2, c3); ++out; }
 }
-static __attribute__((noinline)) void pick_up(const int* fld, const int* mid, int* out, int& prev_y, int& was, int side, int lin_h1, int g, int down) {
-    int py = prev_y, f_prev = was;
-    if (lin_h1) {
-        for (u32 k = HALF; k; --k) {
-            int cy = *out + *mid++;
-            int f_cur = field(fld, cy + side);
-            int df = (f_cur - f_prev) - (times15(cy - py, lin_h1) << 2);
-            *out++ = times15(df * 32, g) >> down;
-            py = cy; f_prev = f_cur;
-        }
-    } else {
-        for (u32 k = HALF; k; --k) {
-            int cy = *out + *mid++;
-            int f_cur = field(fld, cy + side);
-            *out++ = times15((f_cur - f_prev) * 32, g) >> down;
-            py = cy; f_prev = f_cur;
-        }
+static __attribute__((noinline)) void pick_up(const int* fld, int* out, int& was, int side, int g, int down) {
+    int before = was;
+    for (u32 k = HALF; k; --k) {
+        int now = field(fld, *out + side);
+        *out++ = times15((now - before) * 32, g) >> down;
+        before = now;
     }
-    prev_y = py; was = f_prev;
+    was = before;
 }
 // Post-EQ harmonic-subtracted inharmonic attack residual player (8-bit u-law + linear interp + damper release).
 static __attribute__((noinline)) void add_residual(Voice* v, int* out, int damp_part) {
@@ -324,6 +296,7 @@ static inline int wag_shape(u32 ph16, int wave) {
 static inline void step_wag(WagLfo* w, int wag, int breed) {
     const BreedSpec& bs = BREED_SPEC[breed & 3];
     w->phase = (w->phase + (u32)bs.wag_inc) & 0xffffu;
+    w->fromL = w->gL; w->fromR = w->gR;
     if (wag <= 0) { w->gL = w->gR = 32767; return; }
     int wave = bs.wag_wave;
     int lfoL = wag_shape(w->phase, wave);
@@ -347,23 +320,25 @@ static __attribute__((noinline, unused)) int leave_mono(const int* b, int* out, 
     }
     return end;
 }
-static __attribute__((noinline, unused)) void leave_stereo(const int* b, int* outL, int* outR, int& lastL, int& lastR, int gL, int gR) {
+static __attribute__((noinline, unused)) void leave_stereo(const int* b, int* outL, int* outR, int& lastL, int& lastR, int gL, int gR, int fromL, int fromR) {
     outL += ROD_FRAMES; outR += ROD_FRAMES; b += HALF;
     int x0 = b[-1];
     int nL = times15(x0, gL), eL = nL;
     int nR = times15(x0, gR), eR = nR;
+    int rL = gL << 6, rR = gR << 6, dL = gL - fromL, dR = gR - fromR;       // the gain glides over the block's 64 samples
     for (u32 k = HALF; k; --k) {
         int cL = nL, cR = nR; --b;
-        if (k > 1u) { int xv = b[-1]; nL = times15(xv, gL); nR = times15(xv, gR); }
+        rL -= dL; rR -= dR;
+        if (k > 1u) { int xv = b[-1]; nL = times15(xv, rL >> 6); nR = times15(xv, rR >> 6); }
         else { nL = lastL; nR = lastR; }
         *--outL = out_q31(cL); *--outL = out_q31((cL + nL) >> 1);
         *--outR = out_q31(cR); *--outR = out_q31((cR + nR) >> 1);
     }
     lastL = eL; lastR = eR;
 }
-static __attribute__((noinline, unused)) void leave_stereo_interleaved(const int* b, int* out, int& lastL, int& lastR, int gL, int gR) {
+static __attribute__((noinline, unused)) void leave_stereo_interleaved(const int* b, int* out, int& lastL, int& lastR, int gL, int gR, int fromL, int fromR) {
     out += ROD_FRAMES * 2; b += HALF;
-    if (gL == 32767 && gR == 32767) {
+    if (gL == 32767 && gR == 32767 && fromL == 32767 && fromR == 32767) {
         int n = b[-1], e = n;
         for (u32 k = HALF; k; --k) {
             int c = n; --b;
@@ -380,9 +355,11 @@ static __attribute__((noinline, unused)) void leave_stereo_interleaved(const int
     int x0 = b[-1];
     int nL = times15(x0, gL), eL = nL;
     int nR = times15(x0, gR), eR = nR;
+    int rL = gL << 6, rR = gR << 6, dL = gL - fromL, dR = gR - fromR;       // the gain glides over the block's 64 samples
     for (u32 k = HALF; k; --k) {
         int cL = nL, cR = nR; --b;
-        if (k > 1u) { int xv = b[-1]; nL = times15(xv, gL); nR = times15(xv, gR); }
+        rL -= dL; rR -= dR;
+        if (k > 1u) { int xv = b[-1]; nL = times15(xv, rL >> 6); nR = times15(xv, rR >> 6); }
         else { nL = lastL; nR = lastR; }
         *--out = out_q31(cR);
         *--out = out_q31(cL);
@@ -398,33 +375,8 @@ static int note_of_step(u32 step) {
     while (n < 11 && step >= KEY_ABOVE[n]) ++n;
     return octave * 12 + n;
 }
-static inline int between(const int* five, int at, int part) { return five[at] + times15(five[at + 1] - five[at], part); }
+static inline int between(const int* row, int at, int part) { return row[at] + times15(row[at + 1] - row[at], part); }
 
-static void tune(Voice* v) {
-    const Rod& r0 = ROD[v->breed][v->key];
-    const Rod& r1 = v->key_w ? ROD[v->breed][v->key + 1] : r0;
-    int w = v->key_w;
-    for (int i = 0; i < BODY_END; ++i) {
-        Part& p = v->part[i];
-        if (!p.push) continue;
-        u32 rat0 = r0.ratio[i], rat1 = r1.ratio[i];
-        if (!rat0) {
-            if (!w || r0.turn[i][1] == r1.turn[i][1]) {
-                p.t.e = lerp15(r0.turn[i][0], r1.turn[i][0], w);
-                p.t.down = r0.turn[i][1];
-            } else {
-                const Rod& rn = w >= 16384 ? r1 : r0;
-                p.t.e = rn.turn[i][0]; p.t.down = rn.turn[i][1];
-            }
-            continue;
-        }
-        u32 rat = (w && rat1) ? (u32)lerp15((int)rat0, (int)rat1, w) : rat0;
-        u32 inc = times_high(v->step, rat << 10);
-        inc = inc >= (0x73000000u >> 7) ? 0u : inc << 7;
-        if (inc) p.t = turn_of(inc); else p.push = p.x = p.y = 0;
-    }
-    if (!v->has_bend) v->rod.t = turn_of(v->step << 1);
-}
 static inline u32 apply_cents(u32 step, int cents_q7) {
     if (!cents_q7) return step;
     if (cents_q7 > 0) return step + times_high(step, (u32)(cents_q7 * 19388));
@@ -443,37 +395,25 @@ static void strike(Voice* v, u32 step, int velocity, const Params& par, bool sam
 
     v->base_step = step;
     if (par.human) {
-        int stretch_q7 = (note - 69) * (int)bs.stretch;
         u32 kh = (u32)(note * 2654435761u);
         int key_c_q7 = ((((int)(kh >> 24) & 255) - 128) * (br == 3 ? 25 : 48)) >> 7;
         int rr_c_q7 = (((int)((rng >> 20) & 63) - 32) * 32) >> 5;
-        step = apply_cents(step, stretch_q7 + key_c_q7 + rr_c_q7);
-    }
-    v->step = step;
+        v->cents = key_c_q7 + rr_c_q7;
+    } else v->cents = 0;
 
-    // Seamless 88-key bracketing anchor interpolation via INV_SPAN
-    int z = 0, w = 0;
-    if (note <= ROD_KEY[0]) {
-        z = 0; w = 0;
-    } else if (note >= ROD_KEY[RODS - 1]) {
-        z = RODS - 1; w = 0;
-    } else {
-        while (z < RODS - 2 && note >= ROD_KEY[z + 1]) ++z;
-        w = (note - ROD_KEY[z]) * (int)INV_SPAN[z];
-        if (w > 32767) w = 32767;
-    }
-    int off0 = note - ROD_KEY[z];
-    int cl0 = off0 < -12 ? -12 : off0 > 12 ? 12 : off0;
-    int off1 = w ? (note - ROD_KEY[z + 1]) : cl0;
-    int cl1 = off1 < -12 ? -12 : off1 > 12 ? 12 : off1;
+    // Every key from ROD_FIRST has settings of its own, blended by bake.py; beyond the last one its own are shifted.
+    int z = note - ROD_FIRST;
+    z = z < 0 ? 0 : z >= RODS ? RODS - 1 : z;
+    int off = note - (ROD_FIRST + z);
+    off = off < -12 ? -12 : off > 12 ? 12 : off;
     v->key = z;
-    v->key_w = w;
     v->note = note;
-    const Rod& r0 = ROD[br][z];
-    const Rod& r1 = w ? ROD[br][z + 1] : r0;
+    const Rod& r = ROD[br][z];
+    if (par.human) v->cents += r.cents;                     // the tuning of the recorded piano
+    v->step = step = apply_cents(step, v->cents);
 
     int s = velocity >> 16, at = 0, part = 0;
-    while (at < 3 && s > STRENGTH[at + 1]) ++at;
+    while (at < STRENGTHS - 2 && s > STRENGTH[at + 1]) ++at;
     if (s > STRENGTH[at]) { part = ((s - STRENGTH[at]) * PER_STRENGTH[at]) >> 8; if (part > 32767) part = 32767; }
 
     int rr_spd = 4096, rr_tc = 4096;
@@ -491,17 +431,10 @@ static void strike(Voice* v, u32 step, int velocity, const Params& par, bool sam
 
     int drv = scale12_fast(scale12_fast(bs.drv_mul, bark_drv), rr_spd);
     if (drv > 24576) drv = 24576;
-    int v_q12 = velocity >> 19; if (v_q12 < 0) v_q12 = 0; else if (v_q12 > 4096) v_q12 = 4096;
-    int v_hi = v_q12 - 2350;
-    int ff_q12 = v_hi > 0 ? ((v_hi * v_hi) >> 9) : 0;
+    int kg_eq = bs.eq_gain;
 
-    int nk_g = note < 12 ? 12 : note > 120 ? 120 : note;
-    int kg_eq = scale12_fast(KEY_GAIN[br][nk_g - 12], bs.eq_gain);
-
-    int pm0 = scale12_fast(SHIFT[12 - cl0] >> 2, rr_tc);
-    int pm1 = scale12_fast(SHIFT[12 - cl1] >> 2, rr_tc);
-    if (pm0 < 1024) pm0 = 1024; else if (pm0 > 16384) pm0 = 16384;
-    if (pm1 < 1024) pm1 = 1024; else if (pm1 > 16384) pm1 = 16384;
+    int pm = scale12_fast(SHIFT[12 - off] >> 2, rr_tc);
+    if (pm < 1024) pm = 1024; else if (pm > 16384) pm = 16384;
 
     bool live = same_key_restrike && par.human;
     bool was_damped = v->let != 0;
@@ -519,44 +452,22 @@ static void strike(Voice* v, u32 step, int velocity, const Params& par, bool sam
         v->steal = v->last;
     }
 
-    int rod0 = scale12_fast(between(r0.rod, at, part), pm0);
-    int rod1 = w ? scale12_fast(between(r1.rod, at, part), pm1) : rod0;
-    v->rod.push = scale12_fast(lerp15(rod0, rod1, w), drv) << 1;
+    v->rod.push = scale12_fast(scale12_fast(between(r.rod, at, part), pm), drv) << 1;
 
-    int sw0 = between(r0.swing, at, part);
-    int sw1 = w ? between(r1.swing, at, part) : sw0;
-    int sw = scale12_fast(lerp15(sw0, sw1, w), drv);
+    int sw = scale12_fast(between(r.swing, at, part), drv);
     if (live && !was_damped) sw += (v->swing >> 2);
     v->swing = sw > 0x1fffffff ? 0x1fffffff : sw;
 
     v->at = 0;
-    int pc0 = scale12_fast(between(r0.pace, at, part), pm0);
-    int pc1 = w ? scale12_fast(between(r1.pace, at, part), pm1) : pc0;
-    int pc = lerp15(pc0, pc1, w);
+    int pc = scale12_fast(between(r.pace, at, part), pm);
     v->pace = (u32)(pc < 4096 ? 4096 : pc);
-
-    // Pre-dipole body/frame modes (0..5)
-    for (int i = 0; i < BODY_END; ++i) {
-        Part& p = v->part[i];
-        if (live && !was_damped) { p.x >>= 2; p.y >>= 2; }
-        else { p.x = p.y = 0; }
-        int pv0 = scale12_fast(between(r0.push[i], at, part), pm0);
-        int pv1 = w ? scale12_fast(between(r1.push[i], at, part), pm1) : pv0;
-        int pv = scale12_fast(lerp15(pv0, pv1, w), drv);
-        p.push = (pv > 128 || pv < -128) ? pv : 0;
-        p.lose = lerp15(r0.lose[i], r1.lose[i], w);
-    }
-    v->part[KNOCK].x = v->part[KNOCK].y = v->part[KNOCK].push = 0;
+    v->thud.x = v->thud.y = v->thud.push = 0;
 
     // Harmonic-subtracted inharmonic attack residual (nearest anchor, 2 velocity layers mp/f, zero comb!)
-    int z_res = (w >= 16384 && z < RODS - 1) ? (z + 1) : z;
     int vel_midi = velocity >> 24;
-    int layer = vel_midi >= 74 ? 1 : 0;
-    const ResZone& rz = RES_ZONE[br][z_res][layer];
-    int rg0 = between(r0.res_gain, at, part);
-    int rg1 = w ? between(r1.res_gain, at, part) : rg0;
-    int rg = scale12_fast(scale12_fast(scale12_fast(lerp15(rg0, rg1, w), bell_m), bs.bell_mul), kg_eq);
-    int dsemi = note - ROD_KEY[z_res];
+    const ResZone& rz = RES_ZONE[br][RES_OF[br][z]][vel_midi >= ATTACK_FROM ? 1 : 0];
+    int rg = scale12_fast(scale12_fast(scale12_fast(scale12_fast(between(r.res_gain, at, part), rz.level), bell_m), bs.bell_mul), kg_eq);
+    int dsemi = note - (int)rz.key;
     if (dsemi < -6) dsemi = -6; else if (dsemi > 6) dsemi = 6;
     int r_step = scale12_fast((int)rz.rate_q16, RES_PITCH[dsemi + 6]);
     u32 r_pos = 0u;
@@ -584,49 +495,22 @@ static void strike(Voice* v, u32 step, int velocity, const Params& par, bool sam
     v->noise = par.human ? (22222u ^ rng) : (22222u + (step >> 7));
     v->nz_lp = v->nz_hp = v->nramp = 0;
 
-    int side_raw = lerp15(r0.side, r1.side, w);
-    v->side = scale12_fast(scale12_fast(side_raw, bs.y0_mul), bark_y0);
-    v->lin_h1 = (int)bs.lin_h1;
-    int c2 = lerp15(r0.c2, r1.c2, w);
+    v->side = scale12_fast(scale12_fast(r.side, bs.y0_mul), bark_y0);
+    int c2 = r.c2;
     if (bark_d > 0) c2 = scale12_fast(c2, 4096 + bark_d * 30);
     v->c2 = c2 > 32767 ? 32767 : c2 < -32768 ? -32768 : c2;
-    int c3 = lerp15(r0.c3, r1.c3, w);
-    v->c3 = c3 > 32767 ? 32767 : c3 < -32768 ? -32768 : c3;
-    v->tilt = lerp15(r0.tilt, r1.tilt, w);
-    int ls = scale12_fast(lerp15(r0.lose_still, r1.lose_still, w), bs.d0_mul);
+    v->c3 = r.c3;
+    v->tilt = r.tilt;
+    int ls = scale12_fast(r.lose_still, bs.d0_mul);
     v->lose_still = ls > 30000 ? 30000 : ls < 1 ? 1 : ls;
-    int ll = lerp15(r0.lose_loud, r1.lose_loud, w);
-    v->lose_loud = ll > 32767 ? 32767 : ll < 0 ? 0 : ll;
+    v->lose_loud = r.lose_loud;
+    v->damp_rod = note >= 89 ? 0 : r.damp_rod;              // no dampers up there
+    v->damp_part = note >= 89 ? 0 : r.damp_part;
 
-    if (note >= 89) {
-        v->damp_rod = 0; v->damp_part = 0;
-    } else {
-        v->damp_rod = lerp15(r0.damp_rod, r1.damp_rod, w);
-        v->damp_part = lerp15(r0.damp_part, r1.damp_part, w);
-    }
-
-    int rr_init = bs.atk_punch > 0 ? scale12_fast(v_q12, bs.atk_punch) : 0;
-    v->roar = rr_init > 6144 ? 6144 : rr_init;
-    v->has_bend = ((r0.bend[0] | r0.bend[8] | r0.bend[17]) | (r1.bend[0] | r1.bend[8] | r1.bend[17])) != 0;
-
-    int g0 = times15(between(r0.gain, at, part), SHIFT[cl0 + 12]);
-    int gd = r0.gain_down;
-    int g_base;
-    if (w) {
-        int g1 = times15(between(r1.gain, at, part), SHIFT[cl1 + 12]);
-        int gd1 = r1.gain_down;
-        if (gd1 < gd) { g0 >>= (gd - gd1); gd = gd1; }
-        else if (gd < gd1) { g1 >>= (gd1 - gd); }
-        g_base = lerp15(g0, g1, w);
-    } else {
-        g_base = g0;
-    }
+    v->has_bend = r.bend[17] != 0;
+    int gd = r.gain_down;
+    int g_base = times15(between(r.gain, at, part), SHIFT[off + 12]);
     g_base = scale12_fast(g_base, kg_eq);
-    if (ff_q12 > 0 && bs.ff_comp > 0) {
-        int cmp = 4096 - scale12_fast(ff_q12 > 4096 ? 4096 : ff_q12, bs.ff_comp);
-        if (cmp < 1638) cmp = 1638;
-        g_base = scale12_fast(g_base, cmp);
-    }
     if (bark_d != 0) {
         int bark_comp = bark_d > 0 ? (4096 - bark_d * 18) : (4096 - bark_d * 14);
         if (bark_comp < 2600) bark_comp = 2600;
@@ -644,16 +528,14 @@ static void strike(Voice* v, u32 step, int velocity, const Params& par, bool sam
 
     const int* fld = FIELD[br];
     if (!live) {
-        v->prev_y = 0;
         v->before = field(fld, v->side);
         for (int i = 0; i < EQS; ++i) v->eq[i][0] = v->eq[i][1] = 0;
-        v->still = v->tlp = v->fuzz_lp = v->slow_last = 0;
+        v->still = v->tlp = v->fuzz_lp = 0;
     } else {
-        int y0 = warp_rod(v->rod.x, v->c2, v->c3);
-        v->prev_y = y0;
-        v->before = field(fld, y0 + v->side);
+        v->before = field(fld, warp_rod(v->rod.x, v->c2, v->c3) + v->side);
     }
-    v->let = 0; v->damp_ramp = 0; v->sounding = 1; tune(v);
+    v->let = 0; v->damp_ramp = 0; v->sounding = 1;
+    v->rod.t = turn_of(v->step << 1);
 }
 
 static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends, const Params& par, int* buf) {
@@ -667,8 +549,8 @@ static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends
             strike(v, step, velocity, par, same_key);
         } else if (d && v->sounding) {
             v->base_step = step;
-            v->step = par.human ? apply_cents(step, (v->note - 69) * (int)BREED_SPEC[v->breed].stretch) : step;
-            tune(v);
+            v->step = apply_cents(step, v->cents);          // a bend keeps the offset its strike was given
+            v->rod.t = turn_of(v->step << 1);
         }
     }
     if (!v->sounding || !step) return false;
@@ -678,8 +560,8 @@ static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends
     if (ends && !v->let && v->damp_rod > 0) {
         v->let = 1;
         v->damp_ramp = 0;
-        if (v->part[KNOCK].push == 0 && v->rel_amp > 1000 && v->swing > 0x00180000) {
-            Part& kp = v->part[KNOCK];
+        if (v->thud.push == 0 && v->rel_amp > 1000 && v->swing > 0x00180000) {
+            Part& kp = v->thud;
             int nk = v->note < 28 ? 28 : v->note > 96 ? 96 : v->note;
             u32 thump_hz = (u32)(74 + (((nk - 28) * 78) >> 6));
             kp.x = 0;
@@ -712,23 +594,18 @@ static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends
     if (damp_rod > 32767) damp_rod = 32767;
 
     if (v->has_bend) {
-        const Rod& r0 = ROD[v->breed][v->key];
+        const Rod& r = ROD[v->breed][v->key];
         int n = 0; u32 m = (u32)a | 1u;
         while (m < 0x40000000u && n < 15) { m <<= 1; ++n; }
         int cell = 15 - n;
         int frac = (int)((m >> 15) & 0x7fffu);
-        int bend = r0.bend[cell] + times15(r0.bend[cell + 1] - r0.bend[cell], frac);
-        if (v->key_w) {
-            const Rod& r1 = ROD[v->breed][v->key + 1];
-            int bend1 = r1.bend[cell] + times15(r1.bend[cell + 1] - r1.bend[cell], frac);
-            bend = lerp15(bend, bend1, v->key_w);
-        }
+        int bend = r.bend[cell] + times15(r.bend[cell + 1] - r.bend[cell], frac);
         u32 st2 = v->step << 1;
         v->rod.t = turn_of(bend >= 0 ? st2 + times_high(st2, (u32)bend << 12) : st2 - times_high(st2, (u32)-bend << 12));
     }
 
     // Auto-retire silent voices (~ -80 dB)
-    if (((v->let && v->damp_ramp >= 20 && v->swing < 2048 && v->part[KNOCK].push == 0 && v->res_len == 0) ||
+    if (((v->let && v->damp_ramp >= 20 && v->swing < 2048 && v->thud.push == 0 && v->res_len == 0) ||
          (!v->let && v->age > 600u && v->swing < 2048 && v->res_len == 0)) &&
         v->tick <= 200 && v->steal == 0) {
         int la = v->last < 0 ? -v->last : v->last;
@@ -740,74 +617,28 @@ static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends
         }
     }
 
-    // 1. Pre-dipole tine fundamental + body/frame modes (0..5) -> buf[] & mid[]
-    int* mid = v->mid;
-    for (u32 k = 0; k < (u32)HALF; ++k) mid[k] = 0;
+    // 1. The tine
     bool pushing = (v->at >> 16) < 256u;
-    short *hand = v->hand, *few = hand + HALF;
     if (pushing) {
-        hand_of(hand, HALF, v->at, v->pace << 1);
-        hand_of(few, HALF / 4, v->at, v->pace << 3);
-        push_part(&v->rod, buf, HALF, hand);
+        hand_of(v->hand, HALF, v->at, v->pace << 1);
+        push_part(&v->rod, buf, HALF, v->hand);
     } else if (v->let) {
         int rl = damp_rod + (lose >> 4);
         swing_part<6>(&v->rod, buf, HALF, rl > 32767 ? 32767 : rl);
     } else {
         swing_part<10>(&v->rod, buf, HALF, lose);
     }
-    int* slow = v->slow;
-    bool has_slow = (v->part[FRAME].push | v->part[FRAME + 1].push | v->part[FRAME + 2].push) != 0;
-    if (has_slow) for (u32 k = 0; k < (u32)HALF / 4u; ++k) slow[k] = 0;
-    int cull_lo = (v->swing >> 11) + 1200;
-    for (int i = 0; i < BODY_END; ++i) {
-        Part& p = v->part[i];
-        if (!p.push) continue;
-        if (i >= FRAME && i < FRAME + 3) {
-            if (pushing) push_part(&p, slow, HALF / 4, few);
-            else {
-                int pl = p.lose + (damp_part << 2);
-                swing_part<5>(&p, slow, HALF / 4, pl > 32767 ? 32767 : pl);
-                if ((p.x < 0 ? -p.x : p.x) + (p.y < 0 ? -p.y : p.y) < cull_lo) p.push = 0;
-            }
-            continue;
-        }
-        if (pushing) { push_part(&p, mid, HALF, hand); continue; }
-        int pl = p.lose + damp_part;
-        swing_part<5>(&p, mid, HALF, pl > 32767 ? 32767 : pl);
-        if ((p.x < 0 ? -p.x : p.x) + (p.y < 0 ? -p.y : p.y) < cull_lo) p.push = 0;
-    }
-    if (has_slow || v->slow_last) {
-        int a0 = v->slow_last; int* mm = mid;
-        if (has_slow) {
-            for (u32 k = 0; k < (u32)HALF / 4u; ++k) {
-                int b0 = slow[k], up = (b0 - a0) >> 2;
-                mm[0] += a0 + up; mm[1] += a0 + 2 * up; mm[2] += b0 - up; mm[3] += b0;
-                mm += 4; a0 = b0;
-            }
-            v->slow_last = a0;
-        } else {
-            mm[0] += (a0 * 3) >> 2; mm[1] += a0 >> 1; mm[2] += a0 >> 2;
-            v->slow_last = 0;
-        }
-    }
     if (pushing) v->at += v->pace << 7;
     v->swing = a - (times15(a, lose) >> 5) - (v->let ? (times15(a, damp_rod) >> 1) : 0);
     if (v->swing < 0) v->swing = 0;
 
-    // 2. Per-breed signed dipole pickup with folded fast attack punch (v->roar) & breed gain
+    // 2. Its bend and the pickup
     if (v->c2 || v->c3) warp_buf(buf, v->c2, v->c3);
-    int g_eff = v->gain, gd_eff = v->gain_down;
-    if (v->roar > 16) {
-        g_eff = scale12_fast(g_eff, 4096 + v->roar);
-        while (g_eff > 32767 && gd_eff > 0) { g_eff >>= 1; --gd_eff; }
-        if (g_eff > 32767) g_eff = 32767;
-        v->roar -= (v->roar >> 3) + 1;
-    }
-    pick_up(FIELD[v->breed], mid, buf, v->prev_y, v->before, v->side, v->lin_h1, g_eff, gd_eff);
+    pick_up(FIELD[v->breed], buf, v->before, v->side, v->gain, v->gain_down);
 
     // 3. Release damper thud (KNOCK) & felt buzz (runs ONLY briefly on note-off!)
-    if (v->part[KNOCK].push) {
-        Part& kp = v->part[KNOCK];
+    if (v->thud.push) {
+        Part& kp = v->thud;
         swing_part<5>(&kp, buf, HALF, kp.lose);
         if ((kp.x < 0 ? -kp.x : kp.x) + (kp.y < 0 ? -kp.y : kp.y) < (int)NEAR_NOTHING) kp.push = 0;
     }
@@ -821,9 +652,8 @@ static bool render_core(Voice* v, u32 step, int velocity, bool begins, bool ends
     if (v->res_len) add_residual(v, buf, damp_part);
     low_still_tilt(buf, EQ[v->breed][EQS - 1], v->eq[EQS - 1], v->still, bs.still, v->tlp, v->tilt);
 
-    // 6. Optional user FUZZ preamp saturation (+ jointly-fitted subtle core edge on '79 Mark II; continuous 0->1!)
-    int fz_eff = par.fuzz + (int)bs.core_fuzz;
-    if (fz_eff > 0) apply_fuzz(buf, fz_eff > 100 ? 100 : fz_eff, bs.fuzz_asym, v->fuzz_lp);
+    // 5. The fuzz knob
+    if (par.fuzz > 0) apply_fuzz(buf, par.fuzz > 100 ? 100 : par.fuzz, bs.fuzz_asym, v->fuzz_lp);
 
     int st = v->steal;
     if (st) { for (u32 k = 0; k < (u32)HALF; ++k) { buf[k] += st; st -= (st >> 5) + (st > 0 ? 1 : st < 0 ? -1 : 0); } v->steal = st; }
@@ -836,9 +666,9 @@ static inline void render(Voice* v, u32 step, int velocity, bool begins, bool en
         if (outR) for (u32 k = 0; k < (u32)ROD_FRAMES; ++k) outR[k] = 0;
         return;
     }
-    int gL = 32767, gR = 32767;
-    if (wag && par.wag > 0) { gL = wag->gL; gR = wag->gR; }
-    if (outR) leave_stereo(outL, outL, outR, v->last, v->lastR, gL, gR);
+    int gL = 32767, gR = 32767, fromL = 32767, fromR = 32767;
+    if (wag && par.wag > 0) { gL = wag->gL; gR = wag->gR; fromL = wag->fromL; fromR = wag->fromR; }
+    if (outR) leave_stereo(outL, outL, outR, v->last, v->lastR, gL, gR, fromL, fromR);
     else v->last = leave_mono(outL, outL, v->last, gL);
 }
 
@@ -847,9 +677,9 @@ static inline void render_interleaved(Voice* v, u32 step, int velocity, bool beg
         for (u32 k = 0; k < (u32)(ROD_FRAMES * 2); ++k) out[k] = 0;
         return;
     }
-    int gL = 32767, gR = 32767;
-    if (wag && par.wag > 0) { gL = wag->gL; gR = wag->gR; }
-    leave_stereo_interleaved(out, out, v->last, v->lastR, gL, gR);
+    int gL = 32767, gR = 32767, fromL = 32767, fromR = 32767;
+    if (wag && par.wag > 0) { gL = wag->gL; gR = wag->gR; fromL = wag->fromL; fromR = wag->fromR; }
+    leave_stereo_interleaved(out, out, v->last, v->lastR, gL, gR, fromL, fromR);
 }
 
 static inline void render(Voice* v, u32 step, int velocity, bool begins, bool ends, int* out) {
