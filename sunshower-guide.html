@@ -664,6 +664,8 @@
     border-top: 1px solid var(--line-strong);
   }
   .audio-warn { display: none; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: #f6b368; }
+#origStatus .btn-play{margin-top:8px}
+#origStatus [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -680,13 +682,13 @@
         <span class="te-dot" style="background:var(--op-orange)"></span>
       </div>
       <div>
-        <div class="brand-title">HOME — Sunshower · OP-1 Field + FX Train Lab</div>
-        <div class="brand-sub">5 Core Synths · Forensically Matched Web Audio · Stock OP-1F &amp; Open Field FX Train Chains</div>
+        <div class="brand-title">HOME — Sunshower · OP-1 Field guide</div>
+        <div class="brand-sub">Five synths, playable here and rebuilt on the unit</div>
       </div>
     </div>
     <div class="top-controls">
       <div class="pill-toggle" role="group" aria-label="Tuning selector">
-        <button id="tuneOrigBtn" class="active" title="Matches home_sunshower.wav exact pitch (-49 cents)">Song Pitch (-49¢)</button>
+        <button id="tuneOrigBtn" class="active" title="In tune with the record">Song pitch (−54¢)</button>
         <button id="tuneStdBtn" title="Standard A4 = 440 Hz tuning">Standard (A440)</button>
       </div>
       <button class="stop-btn" id="stopAllBtn">■ STOP ALL AUDIO</button>
@@ -700,25 +702,30 @@
   <section class="hero">
     <div class="hero-grid">
       <div>
-        <div class="eyebrow">Track Deconstruction &amp; Patch Blueprint</div>
+        <div class="eyebrow">Patch notes</div>
         <h1>Recreating <em>Sunshower</em> on the OP-1 Field</h1>
         <p>
-          Forensic spectrogram, half-speed tape, and Hilbert-modulation analysis of <code>home_sunshower.wav</code> reveals five distinct core synthesizer voices over a two-chord loop (<strong>E maj9 → A maj9</strong>). Every synth patch below runs live in Web Audio API—verified via A/B listening against the isolated stems—and pairs stock OP-1 Field setups with exact <strong>Open Field + <code>fx train</code></strong> chains where they get you much closer to the record.
+          Five synths over two chords, <strong>E maj9 → A maj9</strong>. Each one below has a playable demo fitted to the record by measurement, and a recipe for the OP-1 Field: stock first, then with <strong>Open Field</strong> packs. Knob positions on the unit are starting points. Finish them by ear against the original clips.
         </p>
         <div class="meta-chips">
           <div class="chip"><strong>BPM:</strong> 118.0</div>
-          <div class="chip"><strong>Key:</strong> E Major (tuned -49¢ / A4 ≈ 427.7 Hz)</div>
+          <div class="chip"><strong>Key:</strong> E major, 54¢ flat (A4 ≈ 426.4 Hz)</div>
           <div class="chip"><strong>Progression:</strong> E maj9 (2 bars) → A maj9 (2 bars)</div>
           <div class="chip"><strong>Length:</strong> 2:56 (86 bars)</div>
         </div>
       </div>
       <div class="oled-box">
-        <h3><span>OP-1 FIELD + FX TRAIN SETUP</span><span>TAPE / TUNING</span></h3>
+        <h3><span>BEFORE YOU START</span><span>TUNING</span></h3>
         <ul>
-          <li><strong>The -49¢ Vintage Pitch Shift:</strong> Record in standard <strong>E Major at 121.4 BPM</strong> and drop Tape Speed <code>-0.5 st</code> → lands right on <strong>118.0 BPM &amp; -49¢</strong>! Or stay at 118 BPM and set your <code>detune</code> pack to <code>-49c</code>.</li>
-          <li><strong>FX Train Ready:</strong> Cards 1–3 show both pure stock setups and exact <code>fx train</code> wagon chains (<code>lilith</code>, <code>veffurator</code>, <code>vefftransient</code>, <code>wagons → JUNEAUX</code>, <code>Fazer</code>/<code>flamingo</code>, <code>gristle</code>) while leaving global tape grit &amp; reverb clean for your master chain.</li>
+          <li><strong>To play along with the record:</strong> stay at 118 BPM and set your <code>detune</code> pack to <strong>−54¢</strong> on every synth (hold <code>shift</code> on <code>T2</code>, click grey).</li>
+          <li><strong>To do it with tape instead:</strong> record everything at normal pitch at <strong>121.75 BPM</strong>, then slow the tape to about <strong>96.9%</strong>. You land on 118 BPM and −54¢ together. The pad takes then become −24¢ and +8¢.</li>
+          <li><strong>One effect and one LFO per sound</strong> is the stock limit. <code>fx train</code> gives you four effects in a row, and the chains below assume it.</li>
         </ul>
-        <div class="oled-note">TIP: Listen on headphones to hear Synth 1’s zero-flanger surround bloom, Synth 2’s razor-sharp cutting slap-bass attack, and Synth 3’s 6-stage analog phaser swirl!</div>
+        <div class="oled-note" id="origStatus">
+          <span id="origMsg">Looking for <code>home_sunshower.wav</code>…</span>
+          <button class="btn-play btn-orig" id="origPickBtn" type="button">Choose the song file</button>
+          <input type="file" id="origFile" accept="audio/*" hidden>
+        </div>
       </div>
     </div>
   </section>
@@ -726,8 +733,8 @@
   <!-- TIMELINE MAP -->
   <section class="timeline-card">
     <div class="timeline-head">
-      <h2>Arrangement Timeline (Click Any Block to Jump)</h2>
-      <button class="mix-btn" id="playMixBtn" data-idle-text="▶ Preview Layered Pad + Bass (Bars 9–12)">▶ Preview Layered Pad + Bass (Bars 9–12)</button>
+      <h2>Arrangement (click a block to jump)</h2>
+      <button class="mix-btn" id="playMixBtn" data-idle-text="▶ Play pad + bass together">▶ Play pad + bass together</button>
     </div>
     <div class="timeline-grid">
       <div class="tl-label">Time</div>
@@ -735,53 +742,54 @@
         <span>0:00</span><span>0:32</span><span>1:05</span><span>1:37</span><span>2:10</span><span>2:26</span><span>2:56</span>
       </div>
 
-      <div class="tl-label">1 · Surround Pad</div>
+      <div class="tl-label">1 · Pad</div>
       <div class="tl-track">
-        <div class="tl-bar" style="left:0%;width:36.8%;background:var(--accent-1)" data-jump="synth-1">0:00–1:05 · Zero-Flanger Surround Swell</div>
+        <div class="tl-bar" style="left:0%;width:36.8%;background:var(--accent-1)" data-jump="synth-1">0:00–1:05 · Slow-swell pad</div>
         <div class="tl-bar" style="left:55.5%;width:18.5%;background:var(--accent-1);opacity:0.78" data-jump="synth-1">1:37–2:10</div>
       </div>
 
-      <div class="tl-label">2 · Sharp Bass</div>
+      <div class="tl-label">2 · Bass</div>
       <div class="tl-track">
-        <div class="tl-bar" style="left:9.3%;width:73.5%;background:var(--accent-2)" data-jump="synth-2">0:16–2:26 · Razor-Sharp Driven Resonant Bassline</div>
+        <div class="tl-bar" style="left:9.3%;width:73.5%;background:var(--accent-2)" data-jump="synth-2">0:16–2:26 · Driven bass</div>
       </div>
 
-      <div class="tl-label">3 · Phased Lead</div>
+      <div class="tl-label">3 · Lead</div>
       <div class="tl-track">
-        <div class="tl-bar" style="left:37%;width:18.4%;background:var(--accent-3);color:#1d1607" data-jump="synth-3">1:05–1:37 · 6-Stage Phased &amp; Fluttering Lead</div>
+        <div class="tl-bar" style="left:37%;width:18.4%;background:var(--accent-3);color:#1d1607" data-jump="synth-3">1:05–1:37 · Pumping lead</div>
         <div class="tl-bar" style="left:74%;width:9%;background:var(--accent-3);color:#1d1607;opacity:0.75" data-jump="synth-3">2:10</div>
       </div>
 
-      <div class="tl-label">4 · Square Arp</div>
+      <div class="tl-label">4 · Arp</div>
       <div class="tl-track">
-        <div class="tl-bar" style="left:55.5%;width:27.7%;background:var(--accent-4)" data-jump="synth-4">1:37–2:26 · Climbing 3-Octave Square Arpeggio</div>
+        <div class="tl-bar" style="left:55.5%;width:27.7%;background:var(--accent-4)" data-jump="synth-4">1:37–2:26 · Square-wave arp</div>
       </div>
 
-      <div class="tl-label">5 · Outro Pad</div>
+      <div class="tl-label">5 · Outro</div>
       <div class="tl-track">
-        <div class="tl-bar" style="left:83.2%;width:16.8%;background:var(--accent-5)" data-jump="synth-5">2:26–2:56 · Shimmer</div>
+        <div class="tl-bar" style="left:83.2%;width:16.8%;background:var(--accent-5)" data-jump="synth-5">2:26–2:56 · Cascade</div>
       </div>
     </div>
   </section>
 
   <nav class="jump-nav" aria-label="Synths">
-    <a class="jump-link" href="#synth-1"><span class="jump-swatch" style="background:var(--accent-1)"></span>1. Slow-Swell Surround Pad</a>
-    <a class="jump-link" href="#synth-2"><span class="jump-swatch" style="background:var(--accent-2)"></span>2. Razor-Sharp Driven Bass</a>
-    <a class="jump-link" href="#synth-3"><span class="jump-swatch" style="background:var(--accent-3)"></span>3. 6-Stage Phased &amp; Flutter Lead</a>
-    <a class="jump-link" href="#synth-4"><span class="jump-swatch" style="background:var(--accent-4)"></span>4. Soaring Square Arp Lead</a>
-    <a class="jump-link" href="#synth-5"><span class="jump-swatch" style="background:var(--accent-5)"></span>5. Luminous Outro Shimmer Pad</a>
+    <a class="jump-link" href="#synth-1"><span class="jump-swatch" style="background:var(--accent-1)"></span>1. Pad</a>
+    <a class="jump-link" href="#synth-2"><span class="jump-swatch" style="background:var(--accent-2)"></span>2. Bass</a>
+    <a class="jump-link" href="#synth-3"><span class="jump-swatch" style="background:var(--accent-3)"></span>3. Lead</a>
+    <a class="jump-link" href="#synth-4"><span class="jump-swatch" style="background:var(--accent-4)"></span>4. Arp</a>
+    <a class="jump-link" href="#synth-5"><span class="jump-swatch" style="background:var(--accent-5)"></span>5. Outro</a>
   </nav>
 
   <div id="synthContainer"></div>
 
   <footer class="footer">
-    Synthesizer DSP &amp; Web Audio patches verified via spectrogram, half-speed tape &amp; A/B listening against <code>home_sunshower.wav</code> · Built for OP-1 Field + Open Field <code>fx train</code>.
+    Demos fitted to the record by comparing spectrograms. The OP-1 Field recipes come from the manuals and those measurements; they have not been checked on a unit. Pack availability as of 31 December 2026.
   </footer>
 </main>
 
 <script>
 // ============================================================================
-// 1. SYNTH DATA & OP-1 FIELD + FX TRAIN RECIPES (V7 VERIFIED)
+// 1. SYNTH DATA & OP-1 FIELD RECIPES
+// Slider values come from PATCH (section 2), so the text and the sound can't drift apart.
 // ============================================================================
 const BEAT = 60 / 118;
 const BAR = BEAT * 4;
@@ -789,7 +797,8 @@ const S16 = BEAT / 4;
 const T0 = 0.1166;
 
 const NOTE_MAP = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
-let tuningCents = -49;
+const SONG_CENTS = -54.2;
+let tuningCents = SONG_CENTS;
 
 function noteFreq(name, extraCents = 0) {
   const oct = parseInt(name.slice(-1), 10);
@@ -798,326 +807,343 @@ function noteFreq(name, extraCents = 0) {
   return 440 * Math.pow(2, (midi - 69 + (tuningCents + extraCents) / 100) / 12);
 }
 
+// An encoder, named and coloured like the unit's
+const enc = (c) => `<span class="dot-inline" style="background:var(--op-${c})"></span><strong>${c}</strong>`;
+
 const SYNTHS = [
   {
     id: 'synth-1',
     num: '01',
     color: '#2f8cff',
-    name: 'Slow-Swell Surround Poly-Brass Pad',
-    subtitle: 'Starts dark and centered in front of you, then blooms smoothly to wrap 360° around your head—with ZERO flanger comb-filtering (0:00–1:05, 1:37–2:10)',
-    role: 'Polyphonic Chords',
-    stockEngine: 'Dimension (or hypersaw)',
-    origClip: { start: T0 + 0 * BAR, end: T0 + 4 * BAR, label: '0:00–0:08 (Intro Solo)' },
-    signalFlow: ['Independent L/R 6× Detuned Saws', '24 dB/oct LP (Closed 110Hz → 3.7kHz)', 'Concave 680ms Amp Swell', 'Delayed 1.22s Filter Bloom', 'Pure M/S Split-Band Width (>150Hz)'],
+    name: 'Slow-swell pad',
+    subtitle: 'Two slightly different saw pads, one in each ear, over a clean mono sub (0:00–1:05, 1:37–2:10)',
+    role: 'Chords',
+    stockEngine: 'Dimension, recorded twice',
+    origClip: { start: T0, end: T0 + 4 * BAR, label: '0:00–0:08 (solo)' },
+    signalFlow: ['2 saws left + 2 other saws right', 'Low-pass opens over 1 s', 'Volume swells over 0.7 s', '+ mono sub, unfiltered'],
     generalParams: [
-      ['Oscillators (No Flanger!)', '<strong>6 independent free-running sawtooths per note</strong>: Left gets <code>-14¢, -3.5¢, +8¢</code>, Right gets <code>-9.5¢, +2.5¢, +14.5¢</code> with slow uncorrelated pitch drift (0.22–0.36 Hz). Pure analog poly-unison width with <em>zero</em> delay-line comb-filtering!'],
-      ['Filter (The Swell)', '<strong>24 dB/oct Low-Pass</strong> starting closed at <strong>110 Hz</strong> (Q = 0.80), blooming exponentially over <strong>1.22 s</strong> on a delayed concave curve (<code>t^3.1</code>) up to <strong>3.7 kHz</strong>.'],
-      ['Amp Envelope', '<strong>Concave S-curve swell</strong> (<code>t^2.4</code>) over <strong>680 ms</strong>, Sustain <strong>95%</strong>, Release <strong>220 ms</strong> (brief ~140 ms breath between chords).'],
-      ['Clean Surround Matrix', '<strong>Mid/Side frequency split at 150 Hz</strong>: sums sub-150 Hz toward center (<code>S/M ≈ 0.45</code>) and boosts Side above 150 Hz (<code>×1.18</code>) purely in the M/S matrix—no metallic flanger swooshing!']
+      ['Oscillators', 'Two saws per note on each side, about <strong>11¢</strong> apart. The left pair sits about <strong>32¢ below</strong> the right pair. That fixed offset is the width: there is no drift, chorus or flanger in it.'],
+      ['Sub', 'One clean, centred note under each chord: <strong>E2</strong>, then <strong>A1</strong>. The A chord drops <em>below</em> the E chord, which gives the change its weight.'],
+      ['Filter', 'Low-pass from about <strong>375 Hz to 3.5 kHz</strong> over about 1 s, no audible resonance. It starts slowly and opens late.'],
+      ['Volume', 'Nearly silent for the first 0.3 s, full by about <strong>0.7–0.8 s</strong>. Hold each chord right up to the next one, then cut it: the release is close to zero.'],
     ],
-    insight: '<strong>Why removing the delay-line chorus fixed the flanger artifact:</strong> Mixing a 10 ms modulated delay 1:1 with the dry signal creates sweeping comb-filter notches every ~100 Hz (a flanger!). Replacing that with <strong>two independent detuned sawtooth banks (L vs R) + a clean Mid/Side width split above 150 Hz</strong> preserves the exact dark-center → 360° surround bloom while staying velvety and flanger-free.',
-    notesText: 'Chord 1 (Bars 1–2): E maj9  →  E2 (strong centered root) + E3, G#3, B3, D#4, F#4\nChord 2 (Bars 3–4): A maj9  →  A2 (strong centered root) + A3, C#4, E4, G#4, B4',
+    insight: '<strong>What to listen for:</strong> the pad is wide from the very first moment, and the bass stays put in the middle. If your version swirls, there is modulation you do not need. If it sounds narrow, the left and right takes are tuned too close together.',
+    notesText: 'Bars 1–2  E maj9:  sub E2  +  E3 G#3 B3 D#4 F#4\nBars 3–4  A maj9:  sub A1  +  A3 C#4 E4 G#4 B4',
     chords: [
-      { label: 'Swell E maj9', notes: ['E2','E3','G#3','B3','D#4','F#4'] },
-      { label: 'Swell A maj9', notes: ['A2','A3','C#4','E4','G#4','B4'] }
+      { label: 'E maj9', notes: [['E2', 1, 'sub'], 'E3', 'G#3', 'B3', 'D#4', 'F#4'] },
+      { label: 'A maj9', notes: [['A1', 1, 'sub'], 'A3', 'C#4', 'E4', 'G#4', 'B4'] },
     ],
     kbStartOct: 3,
     sliders: [
-      { key: 'baseCutoff', label: 'Start Cutoff', min: 60, max: 500, step: 5, val: 110, unit: 'Hz' },
-      { key: 'peakCutoff', label: 'Bloom Peak', min: 900, max: 6000, step: 50, val: 3740, unit: 'Hz' },
-      { key: 'fAttack', label: 'Bloom Time', min: 0.25, max: 2.0, step: 0.04, val: 1.22, unit: 's' },
-      { key: 'attack', label: 'Amp Swell', min: 0.1, max: 1.2, step: 0.02, val: 0.68, unit: 's' },
-      { key: 'detune', label: 'Unison Spread', min: 2, max: 24, step: 0.5, val: 14, unit: '¢' },
-      { key: 'sideGain', label: 'Surround M/S', min: 0.3, max: 1.6, step: 0.04, val: 1.18, unit: '×' }
+      { key: 'bank', label: 'Left/right offset', min: 0, max: 60, step: 0.1, unit: '¢' },
+      { key: 'pair', label: 'Unison detune', min: 0, max: 30, step: 0.1, unit: '¢' },
+      { key: 'attack', label: 'Volume swell', min: 0.05, max: 1.5, step: 0.01, unit: 's' },
+      { key: 'fAttack', label: 'Filter swell', min: 0.1, max: 2.2, step: 0.01, unit: 's' },
+      { key: 'peakCutoff', label: 'Open cutoff', min: 800, max: 9000, step: 10, unit: 'Hz' },
+      { key: 'sub', label: 'Sub level', min: 0, max: 2, step: 0.01, unit: '×' },
     ],
     op1f: {
-      pageTitle: 'T1 · DIMENSION (or Open Field HYPERSAW)',
-      playMode: 'Shift + T2 → POLY (6-voice)',
+      pageTitle: 'DIMENSION',
+      playMode: 'shift + T2: poly',
       knobs: [
-        { color: 'blue', name: 'Waveform', val: 'Sawtooth', pct: 0.38 },
-        { color: 'ochre', name: 'Stereo Width', val: '85% (Wide)', pct: 0.85 },
-        { color: 'grey', name: 'LP Cutoff', val: '15% (Closed)', pct: 0.15 },
-        { color: 'orange', name: 'Resonance', val: '10% (Smooth)', pct: 0.10 }
+        { color: 'blue', name: 'Waveform', val: 'Sawtooth', pct: 0.5 },
+        { color: 'ochre', name: 'Stereo', val: 'Low', pct: 0.2 },
+        { color: 'grey', name: 'Filter freq', val: 'Nearly closed', pct: 0.2 },
+        { color: 'orange', name: 'Resonance', val: 'Off', pct: 0.02 },
       ],
       secKey: 'T2',
-      secTitle: 'ENVELOPE (SLOW SWELL) + T4 VALUE LFO',
+      secTitle: 'ENVELOPE',
       envKnobs: [
-        { color: 'blue', name: 'Attack', val: '680 ms', pct: 0.60 },
-        { color: 'ochre', name: 'Decay', val: '35%', pct: 0.35 },
-        { color: 'grey', name: 'Sustain', val: '95%', pct: 0.95 },
-        { color: 'orange', name: 'Release', val: '220 ms', pct: 0.26 }
+        { color: 'blue', name: 'Attack', val: '≈ 0.7 s', pct: 0.5 },
+        { color: 'ochre', name: 'Decay', val: 'Any', pct: 0.5 },
+        { color: 'grey', name: 'Sustain', val: 'Full', pct: 1 },
+        { color: 'orange', name: 'Release', val: 'Minimum', pct: 0.02 },
       ],
       steps: [
-        '<strong>Stock T1 (<code>Dimension</code>):</strong> Sawtooth on <span class="dot-inline" style="background:var(--op-blue)"></span><strong>Blue</strong>, high Stereo Width on <span class="dot-inline" style="background:var(--op-ochre)"></span><strong>Ochre</strong> (80–90%), and start <span class="dot-inline" style="background:var(--op-grey)"></span><strong>Grey</strong> (Cutoff) closed (~15%). Keep <span class="dot-inline" style="background:var(--op-orange)"></span><strong>Orange</strong> (Resonance) very low (~10%) so there is no resonant swoosh.',
-        '<strong>T2 Envelope + T4 <code>Value</code> LFO:</strong> Slow T2 Attack (~680 ms), then route <strong>T4 <code>Value</code></strong> to <strong>T1 Grey (Cutoff)</strong> with a slow ~1.2 s positive ramp (+60%) so the chord rises dark and centered, then blooms wide around you.',
-        '<strong>Why <code>hypersaw</code> or <code>nexus</code> beats chorus here:</strong> To avoid any BBD chorus/flanger coloration, Open Field’s <code>hypersaw</code> (up to 7 independent detuned stereo saws + LP filter) or <code>nexus</code> (CS-80 two-layer blooming brass) creates genuine oscillator-based stereo surround with zero flanging!'
+        `<strong>Open the filter with the envelope.</strong> <code>shift</code> + <code>T4</code>, pick <strong>Element</strong>. Set ${enc('blue')} to envelope, ${enc('grey')} to the synth and ${enc('orange')} to the filter, then raise ${enc('ochre')} until the held chord is bright but not fizzy. Element follows <code>T2</code>, so the filter and volume rise together. The Value LFO won't do this: it repeats.`,
+        `<strong>Record the pad twice.</strong> This is where the width comes from. With your <code>detune</code> pack, hold <code>shift</code> on the <code>T2</code> page and click ${enc('grey')} to reach detune. Record one take at <strong>−78¢</strong> and pan it left, then a second at <strong>−46¢</strong> and pan it right.`,
+        '<strong>Record the sub on its own.</strong> Same envelope, no filter movement, the softest waveform you have, stereo at zero, detune −54¢, panned centre. Play E2, then A1. Leave those notes out of the pad takes.',
+        '<strong>Leave <code>T3</code> off.</strong> A chorus blurs the steady left/right offset you just recorded.',
       ],
       fxTrain: {
-        wagons: ['hypersaw / Dimension', 'T4 Value → Cutoff', 'fx train: (clean for your sat + verb!)'],
+        wagons: ['hypersaw, take 1 left', 'hypersaw, take 2 right', 'sub, centre'],
         items: [
-          '<strong>Best Engine Choice:</strong> <code>hypersaw</code> (6–7 saws, moderate detune, built-in LP swept by T4) or <code>nexus</code> (CS-80 brass bloom) gives the exact flanger-free multi-oscillator surround width.',
-          '<strong>T3 <code>fx train</code>:</strong> Keep completely clean (skip heavy flangers/short choruses!)—just add your gentle Open Field tape saturation and subtle wide reverb at the end.'
-        ]
+          `<strong><code>hypersaw</code></strong> gives you a real detuned pair inside each take. Set ${enc('orange')} (saws) to 2 or 3, ${enc('blue')} (detune) low, and ${enc('grey')} (spread) to zero. Cutoff is <code>shift</code> + ${enc('grey')}: point Element at that.`,
+          'Keep the same two detune values and hard pans. Its own spread knob is quicker, but it gives a generic wide supersaw instead of this one.',
+        ],
       },
-      openFieldAlt: '<strong>Recommended Open Field Engines:</strong> <code>hypersaw</code> (7 detuned saws + LP filter, zero flanger!) or <code>nexus</code> (CS-80 brass that blooms naturally).'
-    }
+      openFieldAlt: '<strong>Short on tracks?</strong> One take of <code>hypersaw</code> with spread up is the best compromise. Keep the sub separate if you can.',
+    },
   },
 
   {
     id: 'synth-2',
     num: '02',
     color: '#f05626',
-    name: 'Razor-Sharp Driven Resonant Bass',
-    subtitle: 'The defining cutting edge of Sunshower: blazing 1ms FM-slap + resonant LP snap + crisp asymmetric drive + glossy upper stereo sheen (0:16–2:26)',
-    role: 'Monophonic Bass',
-    stockEngine: 'lilith (or Dimension) + fx train',
-    origClip: { start: T0 + 8 * BAR, end: T0 + 12 * BAR, label: '0:16–0:24 (Pad + Bass)' },
-    signalFlow: ['Raw Saw + 26% Pulse + 2:1 FM Slap', 'Micro +1.4st Pitch Punch (9ms)', '24 dB/oct LP Snap (5.4k→185Hz, Q=2.85)', 'Asymmetric Transistor Drive + Sub', 'HP >260Hz Sheen + M/S Width'],
+    name: 'Driven, plucky bass',
+    subtitle: 'A dark, overdriven low note with a very short bright click on the front (0:16–2:26)',
+    role: 'Mono bass',
+    stockEngine: 'Dimension + Element',
+    origClip: { start: T0 + 8 * BAR, end: T0 + 12 * BAR, label: '0:16–0:24 (pad + bass)' },
+    signalFlow: ['Saw + narrow pulse', 'Low-pass snaps shut', 'Heavy drive', 'Chorus above 300 Hz only'],
     generalParams: [
-      ['Oscillators + Bite', '<strong>70% Raw Sawtooth</strong> + <strong>38% Narrow 26% Pulse (+6¢)</strong> + <strong>2:1 FM woody slap burst</strong> (decaying in 26 ms) + subtle <strong>+1.4 semitone micro pitch-drop</strong> in 9 ms. Instant 1 ms attack!'],
-      ['Razor Filter Snap', '<strong>24 dB/oct Low-Pass</strong> with biting resonance (<strong>Q = 2.85</strong>), snapping blazing fast in <strong>78 ms</strong> from <strong>5.4 kHz → ~185 Hz</strong> (+85% key tracking so high E3/A3 pops cut like a blade!).'],
-      ['Asymmetric Drive', '<strong>Post-filter asymmetric transistor overdrive</strong> (<code>tanh((x + 0.12x²)·2.6)</code>) generates crisp even+odd harmonics up to 3.5 kHz—paired with a clean parallel sub sine (+24%) so weight never thins out.'],
-      ['Laser-Sharp Stereo', '<strong>Do NOT smear the attack with 100% chorus!</strong> Keep <260 Hz tight mono and blend a moderate high-passed (>260 Hz) quadrature stereo shimmer + M/S width so the attack punches straight through the center of the Pad.']
+      ['Oscillators', 'A saw plus a <strong>29% pulse</strong> tuned about <strong>12¢</strong> higher. The slow beating between them keeps the held notes alive.'],
+      ['Filter', 'Low-pass that opens to about <strong>3 kHz</strong> and snaps back almost at once (time constant about <strong>25 ms</strong>) to a dark <strong>~120 Hz</strong>, higher for higher notes. Almost no resonance.'],
+      ['Drive', '<strong>Heavy, after the filter.</strong> This is where the growl comes from: it puts harmonics back on top of a very dark tone.'],
+      ['Volume', 'Instant start, close to full sustain, tight release. The pluck is the filter, not the volume.'],
     ],
-    insight: '<strong>What half-speed tape &amp; 10ms spectrogram slices exposed:</strong> On every bass hit, a vertical transient spikes to <strong>+4 dB at 3.2–7.0 kHz</strong> and snaps down 35 dB in under 80 ms! Our previous bass was too soft because a 125 ms filter + 105% chorus smeared that edge. Switching to a <strong>1 ms attack, 78 ms 5.4 kHz resonant snap, 26 ms FM woody bite, and crisp asymmetric drive</strong> locks straight into the original’s defining growl (3.9 dB RMSE).',
-    notesText: 'Bar 9  (E maj9): E2 (dot-8th), E2 (dot-8th), E2 (8th), E2 (16th) → E1 (sustained)\nBar 10 (E maj9): E1 → E3 (high octave pop!), E2 → E2 (hold)\nBar 11 (A maj9): A2, A2, A2, A1 → A1 (sustained)\nBar 12 (A maj9): A1 → A3 (high octave pop!), A1, A2 → A1',
+    insight: '<strong>The line matters as much as the sound.</strong> It lives on <strong>E1 and A1</strong>, and jumps up an octave for one short note on the fourth 16th of each bar. Play it an octave too high and no patch will make it feel right.',
+    notesText: '2-bar pattern in 16ths, counted from 0 (then the same on A1/A2):\nBar 1:  0 E1 · 3 E2 · 6 E1 · 12 E1 · 14 E1\nBar 2:  0 E1 · 3 E2 · 6 E1 · 8 E1',
     chords: [
-      { label: 'Low E1', notes: ['E1'] },
-      { label: 'Mid E2', notes: ['E2'] },
-      { label: 'Pop E3', notes: ['E3'] },
-      { label: 'Low A1', notes: ['A1'] }
+      { label: 'E1', notes: ['E1'] },
+      { label: 'E2 pop', notes: ['E2'] },
+      { label: 'A1', notes: ['A1'] },
+      { label: 'A2 pop', notes: ['A2'] },
     ],
     kbStartOct: 1,
     sliders: [
-      { key: 'cutoff', label: 'Sustain Cutoff', min: 70, max: 350, step: 5, val: 135, unit: 'Hz' },
-      { key: 'peakFc', label: 'Snap Peak', min: 1500, max: 7500, step: 100, val: 5400, unit: 'Hz' },
-      { key: 'fDecay', label: 'Snap Decay', min: 0.03, max: 0.22, step: 0.004, val: 0.078, unit: 's' },
-      { key: 'q', label: 'Resonance Q', min: 0.8, max: 5.5, step: 0.05, val: 2.85, unit: '' },
-      { key: 'fmBite', label: 'FM Slap Bite', min: 0, max: 2.6, step: 0.05, val: 1.35, unit: '' },
-      { key: 'drive', label: 'Transistor Drive', min: 1.0, max: 4.5, step: 0.1, val: 2.60, unit: '×' }
+      { key: 'peakFc', label: 'Click brightness', min: 300, max: 12000, step: 10, unit: 'Hz' },
+      { key: 'fDecay', label: 'Click length', min: 0.005, max: 0.2, step: 0.001, unit: 's' },
+      { key: 'cutoff', label: 'Held cutoff', min: 40, max: 700, step: 1, unit: 'Hz' },
+      { key: 'drive', label: 'Drive', min: 0.3, max: 8, step: 0.01, unit: '×' },
+      { key: 'detune', label: 'Pulse detune', min: 0, max: 30, step: 0.1, unit: '¢' },
+      { key: 'chorus', label: 'Chorus', min: 0, max: 1, step: 0.01, unit: '%' },
     ],
     op1f: {
-      pageTitle: 'T1 · LILITH (Open Field) or Stock DIMENSION',
-      playMode: 'Shift + T2 → MONO (0ms Attack, 55ms Release)',
+      pageTitle: 'DIMENSION',
+      playMode: 'shift + T2: mono, portamento 0',
       knobs: [
-        { color: 'blue', name: 'Osc Blend', val: 'Saw + Pulse', pct: 0.36 },
-        { color: 'ochre', name: 'Filter Env', val: '75ms Razor!', pct: 0.82 },
-        { color: 'grey', name: 'LP Cutoff', val: '24% (Growl)', pct: 0.24 },
-        { color: 'orange', name: 'Resonance', val: '55% (Bite)', pct: 0.55 }
+        { color: 'blue', name: 'Waveform', val: 'Saw, towards pulse', pct: 0.45 },
+        { color: 'ochre', name: 'Stereo', val: 'Off', pct: 0.02 },
+        { color: 'grey', name: 'Filter freq', val: 'Dark', pct: 0.18 },
+        { color: 'orange', name: 'Resonance', val: 'Barely', pct: 0.08 },
       ],
-      secKey: 'T3',
-      secTitle: 'FX TRAIN WAGON CHAIN (THE SECRET EDGE!)',
+      secKey: 'T2',
+      secTitle: 'ENVELOPE',
       envKnobs: [
-        { color: 'blue', name: 'Wagon 1', val: 'vefftransient', pct: 0.72 },
-        { color: 'ochre', name: 'Wagon 2', val: 'veffurator', pct: 0.65 },
-        { color: 'grey', name: 'Wagon 3', val: 'JUNEAUX 35%', pct: 0.35 },
-        { color: 'orange', name: 'Sub Mix', val: 'Dry Low-End', pct: 0.80 }
+        { color: 'blue', name: 'Attack', val: 'Minimum', pct: 0 },
+        { color: 'ochre', name: 'Decay', val: 'Very short', pct: 0.12 },
+        { color: 'grey', name: 'Sustain', val: '≈ 60%', pct: 0.6 },
+        { color: 'orange', name: 'Release', val: 'Very short', pct: 0.06 },
       ],
       steps: [
-        '<strong>Best T1 Engine — Open Field <code>lilith</code>:</strong> Built specifically as a punchy mono VA bass with a <strong>24 dB ladder filter + ultra-snappy Filter Envelope</strong>! Set Saw + narrow Pulse, Cutoff ~24%, Resonance ~55%, Filter Env Depth high (+75%), Filter Decay super fast (<strong>~70–80 ms</strong>), and Amp Attack at <strong>0 ms</strong>.',
-        '<strong>Stock T1 Alternative (<code>Dimension</code> + <code>T4 Value</code>):</strong> Saw/Pulse on Blue, <strong>0% Stereo Width</strong> on Ochre (keep the raw attack razor-tight mono before FX Train!), Cutoff 22%, Resonance 52%. Route <strong>T4 <code>Value</code></strong> (fast ~75 ms one-shot downward ramp) to T1 Grey for the sharp filter snap.',
-        '<strong>Why <code>fx train</code> Transforms This Bass:</strong> Stack transient snap + asymmetric drive + controlled stereo sheen in exact order right inside T3 (see chain below) so the bass cuts straight through the lush Pad!'
+        `<strong>Make the click.</strong> On <code>T4</code> use <strong>Element</strong>: ${enc('blue')} envelope, ${enc('grey')} synth, ${enc('orange')} filter, ${enc('ochre')} well up. Then lower the filter on <code>T1</code> until the held note is dark and only the first instant is bright.`,
+        '<strong>Know the trade-off.</strong> Element shares <code>T2</code> with the volume, so more click also means a quieter held note. Around 60% sustain is a sensible middle. An engine with its own filter envelope avoids this.',
+        '<strong>Add the dirt.</strong> Stock sounds get one effect, so spend it on drive and leave chorus out. The bass sits in the centre and the pad already covers the sides.',
+        '<strong>Octave check.</strong> Set detune to −54¢ and play along with 0:16. Your held notes should line up with the lowest note you can hear, not the one above it.',
       ],
       fxTrain: {
-        wagons: ['T1 lilith / Dimension', 'vefftransient (+Atk)', 'veffurator (Drive)', 'wagons: JUNEAUX (35%)'],
+        wagons: ['analogbeast', 'veffurator (drive)', 'footage (light chorus)'],
         items: [
-          '<strong>1. <code>vefftransient</code> (OP-XY Transient Shaper):</strong> Boost <strong>Attack (+25–35%)</strong> with a touch of clip/drive—instantly recreates that 1 ms razor slap edge that cuts through the mix!',
-          '<strong>2. <code>veffurator</code> (or <code>syrup</code> / <code>split</code>):</strong> Asymmetric/tube saturation curve (~55% drive, 2× oversampling) adds biting 400–3000 Hz growl without losing 40 Hz sub weight. (<code>split</code> crossover drive is even cleaner—drive highs while leaving sub pure!)',
-          '<strong>3. <code>wagons → JUNEAUX</code> (or <code>footage</code>):</strong> Keep wet mix <strong>moderate (30–40%)</strong> so it adds glossy synthwave stereo width to the harmonics without blurring the center attack!'
-        ]
+          '<strong><code>analogbeast</code></strong> has the separate filter envelope this needs. Raise two oscillators, one saw and one pulse, slightly detuned. Set cutoff low, reso near zero, <strong>EG Int high</strong>, filter decay very short and filter sustain at zero. Keep volume sustain high.',
+          `<strong><code>veffurator</code></strong> after it for drive. Push ${enc('blue')} until the held note growls, then match the level with ${enc('grey')} so louder doesn't fool you.`,
+          '<strong><code>footage</code></strong> last, on a classic mode (I or II) with mix low. It leaves the low end centred.',
+        ],
       },
-      openFieldAlt: '<strong>Exact Open Field Packs to Install:</strong> <code>lilith</code> (T1 synth) + <code>vefftransient</code> + <code>veffurator</code> (or <code>split</code>) + <code>wagons</code> (<code>JUNEAUX</code>) inside your <code>fx train</code>!'
-    }
+      openFieldAlt: '<strong>About <code>lilith</code>:</strong> an earlier version of this guide built the bass on it. It was withdrawn from Open Field on 31 December 2026, along with <code>wagons</code> (JUNEAUX, ROTARY, GATE). A copy you already have may still work. For a new install use <code>analogbeast</code>, or <code>virus</code> as an alternative.',
+    },
   },
 
   {
     id: 'synth-3',
     num: '03',
     color: '#d4a348',
-    name: '6-Stage Phased & Fluttering Sidechain Lead',
-    subtitle: 'The weird, swirling, hypnotic mid-section synth: hollow pulse/saw + deep 1.6 Hz 6-stage analog phaser + organic pitch flutter + 1/4-note pump (1:05–1:37)',
-    role: 'Weird Phased Lead',
-    stockEngine: 'Cluster + Fazer + fx train',
-    origClip: { start: T0 + 32 * BAR, end: T0 + 36 * BAR, label: '1:05–1:13 (Main Lead Section)' },
-    origClip2: { start: T0 + 46 * BAR, end: T0 + 48 * BAR, label: '1:33–1:37 (Break & Echo Tail)' },
-    signalFlow: ['24% Hollow Pulse + Saw + Oct Saw', 'Dual-LFO Pitch Flutter (±13¢ @ 5.4Hz)', 'Resonant LP (2.5kHz ± 750Hz, Q=1.65)', '6-Stage Stereo Analog Phaser (1.6Hz)', 'Dotted-8th Echo + 1/4 Pump'],
+    name: 'Pumping lead',
+    subtitle: 'A thin, wide, detuned saw lead that ducks hard on every beat (1:05–1:37)',
+    role: 'Lead, two notes at a time',
+    stockEngine: 'Cluster + Tremolo',
+    origClip: { start: T0 + 32 * BAR, end: T0 + 36 * BAR, label: '1:05–1:13 (main section)' },
+    origClip2: { start: T0 + 46 * BAR, end: T0 + 48 * BAR, label: '1:33–1:37 (no drums or pump)' },
+    signalFlow: ['Detuned saw + some narrow pulse', 'High-pass 400 Hz', 'Low-pass 4.3 kHz', 'Dotted-8th echo + room', 'Ducks on every beat'],
     generalParams: [
-      ['Oscillators', 'Twin detuned (±11¢) oscillators blending <strong>48% Narrow 24% Pulse</strong> (weird hollow reedy core!) + <strong>42% Sawtooth</strong> + <strong>28% +1 Octave Saw shimmer</strong>.'],
-      ['The "Weird" LFO #1 — 6-Stage Phaser!', '<strong>Deep 6-stage stereo allpass phaser</strong> sweeping <strong>360 Hz ↔ 2.8 kHz at 1.6 Hz</strong> (1.45 rad L/R stereo offset, 88% mix). This creates the exact swirling harmonic notches and eerie phase-flip shimmer!'],
-      ['The "Weird" LFO #2 — Organic Flutter', 'Dual-LFO pitch modulation: <strong>±13¢ at 5.4 Hz</strong> + slow <strong>±7¢ drift at 1.6 Hz</strong> (weird VHS/tape/Leslie flutter—without turning into a cartoon siren!).'],
-      ['Filter &amp; Pumping', '<strong>12 dB/oct Resonant LP</strong> (2.5 kHz ± 750 Hz @ 1.6 Hz, <strong>Q = 1.65</strong>) + 300 Hz HP → dotted-8th stereo delay (24%) → <strong>1/4-note sidechain pump</strong> (-11 dB on kick beats 1 &amp; 3).']
+      ['Oscillators', 'Mostly saw with some <strong>25% pulse</strong>, one copy each side, about <strong>27¢</strong> apart. This detune is the important part: without it the match falls apart.'],
+      ['Filter', 'High-pass around <strong>400 Hz</strong>, low-pass around <strong>4.3 kHz</strong>. The missing low end keeps it floating above the bass.'],
+      ['Pump', 'Drops about <strong>15 dB on every beat</strong> (1, 2, 3 and 4) and climbs back over roughly the first half of the beat.'],
+      ['Space', 'A <strong>dotted-8th echo</strong> (381 ms) and a little room, both ducked along with the lead.'],
     ],
-    insight: '<strong>How we cracked the "weird LFO" mystery:</strong> Half-speed playback + modulation FFT showed dominant modulation peaks at <strong>1.6 Hz and 3.2 Hz</strong>, and our Hilbert tracker showed sudden ±45¢ phase-inversion spikes every time amplitude dipped! In DSP, phase-inversion spikes at amplitude dips are the textbook fingerprint of a <strong>deep multi-stage analog phaser</strong> sweeping notches right across the harmonics, combined with subtle ~5.4 Hz pitch flutter and a narrow hollow pulse wave. Try dragging the <em>Phaser Depth</em> and <em>Pitch Flutter</em> sliders above to hear it transform in real time!',
-    notesText: '4-Bar Singing Lead Melody (Bars 33–36, held notes swirling & pumping on beats 1–4):\nBar 33 (E maj9): B4 (+ soft E5) [3 beats] → C#5 [8th] → E5+B4 [8th]\nBar 34 (E maj9): G#4 (+ soft B4) [3 beats] → F#4 [16th] → B4 [16th] → C#5 [8th]\nBar 35 (A maj9): B4 (+ soft E5) [3 beats] → C#5 [8th] → E5+B4 [8th]\nBar 36 (A maj9): G#4 (+ soft B4) [3 beats] → F#4 [16th] → G#4 [16th] → C#5 [8th]',
+    insight: '<strong>The “weird LFO” is probably two ordinary things.</strong> The wobble in the held notes fits detuned oscillators beating against each other, and the 2 Hz pulse is the beat itself. I tried adding a phaser and a pitch flutter to the match: the phaser made it worse and the flutter made no real difference, so neither is in the demo.',
+    notesText: 'Bar 1:  B4 + E5 (3 beats) · C#5 (8th) · E5 + B4 (8th)\nBar 2:  G#4 + B4 (3 beats) · F#4 (16th) · B4 (16th) · C#5 (8th)\nBar 3:  as bar 1\nBar 4:  G#4 + B4 (3 beats) · F#4 (16th) · G#4 (16th) · C#5 (8th)',
     chords: [
-      { label: 'Swirl B4+E5', notes: ['B4','E5'] },
-      { label: 'Swirl G#4+B4', notes: ['G#4','B4'] },
-      { label: 'Swirl C#5', notes: ['C#5'] }
+      { label: 'B4 + E5', notes: ['B4', ['E5', 0.7]] },
+      { label: 'G#4 + B4', notes: ['G#4', ['B4', 0.7]] },
+      { label: 'C#5', notes: ['C#5'] },
     ],
     kbStartOct: 4,
     sliders: [
-      { key: 'phaserMix', label: '6-Stage Phaser', min: 0, max: 1.0, step: 0.02, val: 0.88, unit: '%' },
-      { key: 'phaserRate', label: 'Phaser Rate', min: 0.3, max: 4.5, step: 0.1, val: 1.6, unit: 'Hz' },
-      { key: 'flutter', label: 'Pitch Flutter', min: 0, max: 28, step: 0.5, val: 13.0, unit: '¢' },
-      { key: 'cutoff', label: 'Res LP Cutoff', min: 1000, max: 5500, step: 50, val: 2500, unit: 'Hz' },
-      { key: 'pump', label: 'Sidechain Pump', min: 0, max: 0.95, step: 0.03, val: 0.86, unit: '%' },
-      { key: 'delayMix', label: 'Dotted-8th Echo', min: 0, max: 0.5, step: 0.02, val: 0.24, unit: '%' }
+      { key: 'detune', label: 'Detune', min: 0, max: 60, step: 0.1, unit: '¢' },
+      { key: 'pump', label: 'Pump depth', min: 0, max: 0.98, step: 0.01, unit: '%' },
+      { key: 'recover', label: 'Pump recovery', min: 0.05, max: 0.4, step: 0.01, unit: 's' },
+      { key: 'hp', label: 'High-pass', min: 60, max: 1200, step: 5, unit: 'Hz' },
+      { key: 'cutoff', label: 'Low-pass', min: 700, max: 9000, step: 10, unit: 'Hz' },
+      { key: 'delayMix', label: 'Echo', min: 0, max: 0.8, step: 0.01, unit: '%' },
     ],
     op1f: {
-      pageTitle: 'T1 · CLUSTER (or PULSE/ANALOGBEAST)',
-      playMode: 'Shift + T2 → POLY (play B4+E5 / G#4+B4 dyads!)',
+      pageTitle: 'CLUSTER',
+      playMode: 'shift + T2: poly',
       knobs: [
-        { color: 'blue', name: 'Waves / PW', val: 'Hollow 25% PW', pct: 0.28 },
-        { color: 'ochre', name: 'Wave Shape', val: 'Reedy + Saw', pct: 0.62 },
-        { color: 'grey', name: 'Spread', val: 'Octave +', pct: 0.72 },
-        { color: 'orange', name: 'Unitor', val: '35% Detune', pct: 0.35 }
+        { color: 'blue', name: 'Waves', val: '2–3', pct: 0.3 },
+        { color: 'ochre', name: 'Wave env', val: 'Low', pct: 0.1 },
+        { color: 'grey', name: 'Spread', val: 'Low, by ear', pct: 0.25 },
+        { color: 'orange', name: 'Unitor', val: 'By ear', pct: 0.4 },
       ],
       secKey: 'T3',
-      secTitle: 'FX TRAIN (PHASER + FLUTTER + PUMP + ECHO!)',
+      secTitle: 'NITRO, FOR THE HIGH-PASS',
       envKnobs: [
-        { color: 'blue', name: 'Wagon 1', val: 'Fazer (1.6Hz)', pct: 0.82 },
-        { color: 'ochre', name: 'Wagon 2', val: 'warble (5Hz)', pct: 0.45 },
-        { color: 'grey', name: 'Wagon 3', val: 'gristle 1/4', pct: 0.78 },
-        { color: 'orange', name: 'Wagon 4', val: 'Delay 3/16', pct: 0.25 }
+        { color: 'blue', name: 'Lows', val: 'Cut to ≈ 400 Hz', pct: 0.45 },
+        { color: 'ochre', name: 'Filter follow', val: 'Off', pct: 0.5 },
+        { color: 'grey', name: 'Feedback', val: 'Off', pct: 0.02 },
+        { color: 'orange', name: 'Highs', val: 'Slightly closed', pct: 0.75 },
       ],
       steps: [
-        '<strong>T1 Synth:</strong> Use stock <strong><code>Cluster</code></strong> (3–4 waves, octave spread, moderate detune) OR Open Field’s <strong><code>analogbeast</code></strong> / <strong><code>soda</code></strong> dialed to a <strong>hollow ~25% narrow pulse + sawtooth</strong> for that exact reedy core. Keep T2 smooth (Attack 25 ms, Sustain 88%, Release 260 ms).',
-        '<strong>The Core "Weird" Ingredient — Deep Phaser (~1.6 Hz):</strong> Put stock <strong><code>Fazer</code></strong> (OP-1F’s built-in phaser!)—or Open Field’s <strong><code>flamingo</code></strong> / <strong><code>wagons → ROTARY</code></strong> / <strong><code>flitter</code></strong>—as Wagon 1 in <code>fx train</code>, set deep and wet (~80%) sweeping at ~1.6 Hz!',
-        '<strong>Organic Pitch Flutter (~5.4 Hz):</strong> Either add Open Field’s <strong><code>warble</code></strong> (Wagon 2, ~5 Hz flutter, subtle ±13¢ depth) OR route <strong>T4 <code>Tremolo</code>/<code>Random</code> LFO</strong> to Synth Pitch.',
-        '<strong>Rhythmic Pump + Echo:</strong> Follow with <strong><code>gristle</code></strong> (tempo-locked VCA pumper on 1/4 notes!) or <strong><code>wagons → GATE</code></strong> + dotted-8th <strong><code>Delay</code></strong> so it pumps on the beat and echoes cleanly across the 1:34 break!'
+        `<strong>Get the detune right first.</strong> Hold B4 + E5 and turn ${enc('grey')} and ${enc('orange')} until it shimmers about as fast as the record does at 1:33. That clip has no drums or pump, so it is the one to compare with. Set <code>T2</code> to a fast attack, full sustain and a short release.`,
+        '<strong>Thin it out</strong> with Nitro. It should sound too thin on its own.',
+        `<strong>Pump it.</strong> <code>shift</code> + <code>T4</code>, pick <strong>Tremolo</strong>. Set pitch (${enc('ochre')}) to zero, raise volume (${enc('grey')}), and choose saw or exp with <code>shift</code> + ${enc('orange')}. Set the speed so it dips once per beat. If it drops at the end of the beat instead of the start, turn volume negative.`,
+        '<strong>Skip the echo on a stock unit.</strong> Nitro already uses the one effect slot, and a Delay on the master would echo every track. The pump matters far more.',
       ],
       fxTrain: {
-        wagons: ['T1 Pulse/Cluster', 'Fazer (Phaser 1.6Hz)', 'warble (5Hz Flutter)', 'gristle (1/4 Pump)', 'Delay (3/16)'],
+        wagons: ['hypersaw', 'nitro', 'delay (dotted 8th)', 'pump (1/4)'],
         items: [
-          '<strong>Why this chain nails the weirdness:</strong> Stacking <code>Fazer</code> (deep 1.6 Hz phaser notches) → <code>warble</code> (±13¢ pitch flutter) → <code>gristle</code> (tempo-synced 1/4-note VCA pump) → <code>Delay</code> recreates EVERY single modulation layer measured in our forensic analysis!',
-          '<strong>Alternative Swirl Wagon:</strong> Try <code>wagons → ROTARY</code> or <code>flitter</code> (moving resonant filter) in place of <code>Fazer</code> for an even weirder liquid formant swirl.'
-        ]
+          `<strong><code>hypersaw</code></strong> with ${enc('orange')} (saws) at 2 or 3, some detune and plenty of spread.`,
+          `<strong><code>pump</code></strong> is tempo-locked, so it replaces the Tremolo trick: ${enc('ochre')} (rate) at a quarter note, ${enc('blue')} (depth) high. Put it <strong>last</strong>, so the echo ducks too.`,
+          '<strong>Drums already on tape?</strong> <code>sidechain</code> can duck the lead from the beat or from another track instead. It only works while the tape is running.',
+        ],
       },
-      openFieldAlt: '<strong>Exact Open Field Packs to Install:</strong> <code>warble</code> (pitch flutter) + <code>gristle</code> (tempo-locked 1/4-note pumper) + stock <code>Fazer</code> / <code>flamingo</code> / <code>flitter</code> inside <code>fx train</code>!'
-    }
+      openFieldAlt: '<strong>Want the swirl anyway?</strong> <code>wiper</code> is a proper phaser. <code>flamingo</code> is a flanger, and the built-in <code>fazer</code> is hidden until you unlock it.',
+    },
   },
 
   {
     id: 'synth-4',
     num: '04',
     color: '#38b87c',
-    name: 'Soaring Square-Wave Arp Lead',
-    subtitle: 'The iconic 3-octave climbing arpeggio that drives the climax (1:37–2:26, clean tail at 2:22)',
-    role: 'Arpeggiated Lead',
-    stockEngine: 'Pulse (Nails it 100%!)',
-    origClip: { start: T0 + 70 * BAR, end: T0 + 72 * BAR, label: '2:22–2:26 (Clean Arp Tail!)' },
-    signalFlow: ['2× 50% Square (±5.5¢)', '12 dB/oct LP (~3–4.8 kHz)', 'Smooth Legato ADSR', 'Subtle Chorus (25%)', '1/8th Stereo Delay (254ms)'],
+    name: 'Square-wave arp',
+    subtitle: 'A plain square wave climbing three octaves in a big room (1:37–2:26)',
+    role: 'Arpeggio',
+    stockEngine: 'Pulse + Mother',
+    origClip: { start: T0 + 70 * BAR, end: T0 + 72 * BAR, label: '2:22–2:26' },
+    signalFlow: ['One square wave', 'Gentle low-pass 4.3 kHz', 'Each note swells slightly', 'Large reverb, faint echo'],
     generalParams: [
-      ['Oscillators', '<strong>Pure 50% Square Wave!</strong> Two gently detuned square oscillators (<strong>-5.5¢ and +5.5¢</strong>) subtly panned for warm analog sheen instead of harsh raw 8-bit.'],
-      ['Filter', '<strong>12 dB/oct Low-Pass</strong> at <strong>3000 Hz</strong> + gentle <strong>+1800 Hz</strong> envelope (decay 150 ms, sustain 55%), low <strong>Q = 0.88</strong> — silky top-end polish.'],
-      ['Amp ADSR', 'Attack <strong>7 ms</strong> (softens digital click), Decay 220 ms, Sustain <strong>78%</strong>, Release <strong>140 ms</strong> (notes glide smoothly into one another).'],
-      ['Delay &amp; Width', 'Subtle chorus (25%) + tempo-synced <strong>1/8th-note stereo delay</strong> (254 ms at 118 BPM, 28% feedback, 20% wet, LP 3.6 kHz).']
+      ['Oscillator', 'A <strong>square wave</strong> (47% pulse) and just the one. Detuning a second copy did not bring it closer.'],
+      ['Filter', 'Gentle low-pass around <strong>4.3 kHz</strong>. It takes the edge off and nothing more.'],
+      ['Volume', 'Starts straight away, then <strong>swells a little</strong> over about 140 ms. Release is very short, about <strong>15 ms</strong>. The notes do not overlap.'],
+      ['Space', '<strong>Reverb does the smoothing</strong>, not a long release. There is a faint dotted-8th echo (381 ms) behind it.'],
     ],
-    insight: '<strong>FFT Proof — It is 100% a Square Wave, NOT a Sawtooth:</strong> Measuring isolated notes in Bar 72 (e.g., E6 at 1282 Hz) revealed <code>h1 = 0 dB</code>, <code>h2 = -29.4 dB</code> (absent!), <code>h3 = -9.3 dB</code> (textbook square wave is -9.5 dB!), <code>h4 = -33.9 dB</code>, <code>h5 = -20.6 dB</code>. Using a pure 50% square wave with a warm ~4 kHz LP filter immediately unlocks that unmistakable nostalgic chime.',
-    notesText: '2-Bar Climbing Pattern over A maj9 (Bars 71–72, crisp 8th-note alternating climb):\nBar 71: E4 → C#4 → G#4 → E5 → B4 → E4 → E5 → C#5\nBar 72: G#5 → A4 → B5 → E5 → E6 → C#6 → G#6 → A5',
+    insight: '<strong>The easy mistake</strong> is a long release to make the arp flow. On the record each note stops cleanly and the room carries it over. In my match, removing the reverb hurt far more than removing the echo.',
+    notesText: '8th notes over A maj9, two bars:\nBar 1:  E4 C#4 G#4 E5 B4 E4 E5 C#5\nBar 2:  G#5 A4 B5 E5 E6 C#6 G#6 A5',
     chords: [
-      { label: 'Mid E5', notes: ['E5'] },
-      { label: 'High B5', notes: ['B5'] },
-      { label: 'Peak E6', notes: ['E6'] }
+      { label: 'E5', notes: ['E5'] },
+      { label: 'B5', notes: ['B5'] },
+      { label: 'E6', notes: ['E6'] },
     ],
     kbStartOct: 4,
     sliders: [
-      { key: 'cutoff', label: 'LP Cutoff', min: 1000, max: 7000, step: 50, val: 3000, unit: 'Hz' },
-      { key: 'detune', label: 'Twin Detune', min: 0, max: 18, step: 0.5, val: 5.5, unit: '¢' },
-      { key: 'q', label: 'Resonance Q', min: 0.5, max: 3.0, step: 0.05, val: 0.88, unit: '' },
-      { key: 'release', label: 'Legato Release', min: 0.03, max: 0.35, step: 0.01, val: 0.14, unit: 's' },
-      { key: 'delayMix', label: '1/8th Echo Mix', min: 0, max: 0.55, step: 0.02, val: 0.20, unit: '%' },
-      { key: 'chorus', label: 'Chorus Mix', min: 0, max: 0.7, step: 0.02, val: 0.25, unit: '%' }
+      { key: 'pw', label: 'Pulse width', min: 0.05, max: 0.5, step: 0.001, unit: '%' },
+      { key: 'cutoff', label: 'Low-pass', min: 700, max: 9000, step: 10, unit: 'Hz' },
+      { key: 'attack', label: 'Note swell', min: 0.005, max: 0.24, step: 0.001, unit: 's' },
+      { key: 'release', label: 'Release', min: 0.005, max: 0.3, step: 0.001, unit: 's' },
+      { key: 'reverb', label: 'Reverb', min: 0, max: 1, step: 0.01, unit: '%' },
+      { key: 'delayMix', label: 'Echo', min: 0, max: 0.8, step: 0.01, unit: '%' },
     ],
     op1f: {
-      pageTitle: 'T1 · PULSE + T3 · DELAY',
-      playMode: 'Shift + T2 → POLY (so 140ms tails overlap!)',
+      pageTitle: 'PULSE',
+      playMode: 'shift + T2: poly',
       knobs: [
-        { color: 'blue', name: 'Filter', val: '70% (Warm)', pct: 0.70 },
-        { color: 'ochre', name: 'Amplitude', val: '85% (50% Sq)', pct: 0.85 },
-        { color: 'grey', name: '2nd Pulse', val: '8% (Subtle)', pct: 0.08 },
-        { color: 'orange', name: 'Mod', val: '0–5% (Pure)', pct: 0.04 }
+        { color: 'blue', name: 'Filter', val: 'Mostly open', pct: 0.75 },
+        { color: 'ochre', name: 'Amplitude', val: 'By ear', pct: 0.8 },
+        { color: 'grey', name: '2nd pulse', val: 'Off', pct: 0.02 },
+        { color: 'orange', name: 'Modulation', val: 'Off', pct: 0.02 },
       ],
       secKey: 'T2',
-      secTitle: 'ENVELOPE (SMOOTH OVERLAPPING ARP)',
+      secTitle: 'ENVELOPE',
       envKnobs: [
-        { color: 'blue', name: 'Attack', val: '7 ms', pct: 0.05 },
-        { color: 'ochre', name: 'Decay', val: '220 ms', pct: 0.32 },
-        { color: 'grey', name: 'Sustain', val: '78%', pct: 0.78 },
-        { color: 'orange', name: 'Release', val: '140 ms', pct: 0.22 }
+        { color: 'blue', name: 'Attack', val: 'Just above 0', pct: 0.06 },
+        { color: 'ochre', name: 'Decay', val: 'Any', pct: 0.5 },
+        { color: 'grey', name: 'Sustain', val: 'Full', pct: 1 },
+        { color: 'orange', name: 'Release', val: 'Very short', pct: 0.05 },
       ],
       steps: [
-        '<strong>T1 Synth (<code>Pulse</code>):</strong> Stock <code>Pulse</code> is literally built for this sound! Keep <span class="dot-inline" style="background:var(--op-ochre)"></span><strong>Ochre</strong> around ~85% for a pure 50% square tone, roll <span class="dot-inline" style="background:var(--op-blue)"></span><strong>Blue</strong> (Filter) back just slightly to ~70% to smooth out raw harshness above 4.5 kHz, add a tiny hint (5–10%) of <span class="dot-inline" style="background:var(--op-grey)"></span><strong>Grey</strong> (2nd Pulse) for analog twin warmth, and keep <span class="dot-inline" style="background:var(--op-orange)"></span><strong>Orange</strong> (Mod) near 0.',
-        '<strong>T2 Envelope + Play Mode:</strong> Leave <code>Shift + T2</code> in <strong>POLY</strong> so the ~140 ms release tails overlap smoothly instead of choking off each step.',
-        '<strong>T3 FX (<code>Delay</code>):</strong> Sync to <strong>1/8th notes</strong> (~254 ms at 118 BPM), feedback ~28%, wet mix ~20%.',
-        '<strong>OP-1F Sequencer Tip:</strong> Program the exact 16-step (2-bar 8th-note) climbing line into the <strong><code>Endless</code></strong> sequencer at 1/8 speed!'
+        `<strong>Start plain.</strong> Second pulse and modulation off. You want the hollow sound of an even square wave, so adjust ${enc('ochre')} by ear: if it turns nasal, you have gone too far. Then close ${enc('blue')} a little.`,
+        '<strong>Keep the notes short.</strong> Minimum release. A touch of attack softens the front and stands in for the small swell.',
+        `<strong>Use <code>T3</code> for Mother, not Delay.</strong> Raise ${enc('blue')} (distance) and bring ${enc('orange')} (mix) up until the gaps between notes fill in.`,
+        '<strong>Sequence it.</strong> Enter the 16 notes in order in <strong>Endless</strong>, with the note value at 1/8. The line is over A maj9, so check it against the chord underneath before you loop it.',
       ],
-      fxTrain: null,
-      openFieldAlt: '<strong>Open Field Note:</strong> Stock <code>Pulse</code> already nails this ~95%+. No custom engine needed—though Open Field’s <code>sid</code> or <code>soda</code> are fun retro alternatives.'
-    }
+      fxTrain: {
+        wagons: ['Pulse (stock)', 'delay (dotted 8th, very low)', 'mother'],
+        items: ['The stock engine is the right one here. The only thing <code>fx train</code> adds is room for the faint echo in front of the reverb.'],
+      },
+      openFieldAlt: '<strong>No new engine needed.</strong> If Pulse feels too raw, use Dimension on its square wave and close the filter slightly.',
+    },
   },
 
   {
     id: 'synth-5',
     num: '05',
     color: '#9a6bff',
-    name: 'Luminous Outro Shimmer Pad',
-    subtitle: 'Weightless, glassy string-machine / drawbar-organ halo closing the song (2:26–2:56)',
-    role: 'High Airy Outro Pad',
-    stockEngine: 'Cluster + Nitro HP (or fantastico)',
-    origClip: { start: T0 + 72 * BAR, end: T0 + 76 * BAR, label: '2:26–2:34 (Outro Chords)' },
-    signalFlow: ['2× Detuned Saw + Tri + Oct Sine', '240 Hz Clean High-Pass', '12 dB/oct LP (1.6→7.2 kHz)', 'Slow Swell ADSR (450ms/800ms)', 'Solina Ensemble Chorus'],
+    name: 'Outro cascade',
+    subtitle: 'Single saw notes entering one at a time and ringing into each other (2:26–2:56)',
+    role: 'Slow arpeggio',
+    stockEngine: 'Dimension + Mother',
+    origClip: { start: T0 + 72 * BAR, end: T0 + 76 * BAR, label: '2:26–2:34' },
+    signalFlow: ['One saw + a little triangle', 'Low-pass 3.8 kHz', 'Long release', 'Chorus + light reverb'],
     generalParams: [
-      ['Oscillators', 'Detuned <strong>Sawtooth (±7.5¢, 42%)</strong> + soft <strong>Triangle (32%)</strong> + crystalline <strong>+1 Octave Sine (32%)</strong> with gentle 3.5 Hz vibrato (±2.4¢).'],
-      ['Filter', '<strong>High-Pass at 240 Hz</strong> (zero bass weight!) + open <strong>12 dB/oct Low-Pass</strong> breathing from <strong>1.6 kHz → 7.2 kHz</strong> over 650 ms (Q = 0.75).'],
-      ['Amp ADSR', 'Slow dreamy Attack <strong>450 ms</strong> (concave), Decay 350 ms, Sustain <strong>95%</strong>, long crossfading Release <strong>800 ms</strong>.'],
-      ['Ensemble &amp; Voicing', 'Lush stereo ensemble chorus (0.52 Hz, 2.3 ms depth, 62% wet). Voiced high from E3 all the way up to E6—almost zero energy below 150 Hz!']
+      ['Oscillators', '<strong>One saw per note</strong> with a little triangle. No thick unison: the size comes from many notes overlapping.'],
+      ['Filter', 'A still low-pass around <strong>3.8 kHz</strong>. It does not sweep.'],
+      ['Volume', 'Fast start and a <strong>long release</strong> (time constant about 0.9 s, so notes are audible for a few seconds after you let go).'],
+      ['Space', 'A medium chorus and a light reverb.'],
     ],
-    insight: '<strong>How it differs from Synth 1 (Intro Pad):</strong> Synth 1 has huge 80 Hz sub weight and starts dark/closed. In the outro (2:26–2:56), sub-150 Hz energy drops to <strong>1–4%</strong> while upper harmonics from 1.5–6 kHz glow brightly, with a tighter pitch spread (±7.5¢) and a glassy octave overtone—classic 1970s Solina String Machine + organ shimmer.',
-    notesText: 'High Airy Voicing (no low E2/A2 bass root!):\nChord 1 (E maj9): E3, G#3, B3, E4, G#4, D#5, F#5, B5, E6\nChord 2 (A maj9): A3, C#4, E4, A4, C#5, G#5, B5, E6\n(Fade-out trick 2:42–2:56: slowly sweep the High-Pass filter upward!)',
+    insight: '<strong>This is a performance, not a pad.</strong> The notes are not struck together as chords. They come in one by one, mostly rising, over low <strong>E2 and A2</strong> roots. Played as block chords, it sounds wrong whatever the patch.',
+    notesText: 'Order of entry, roughly one new note every 8th:\nBars 1–2:  E2 F#4 E3 D#4 G#3 B3 F#5 E4 D#5 G#4 B4 E5\nBars 3–4:  A2 + G#5, then B4 A3 C#4 E4 B5 A4 C#5 E5 A5 C#6',
     chords: [
-      { label: 'Shimmer E maj9', notes: ['E3','G#3','E4','G#4','D#5','F#5','B5'] },
-      { label: 'Shimmer A maj9', notes: ['A3','C#4','E4','C#5','G#5','B5','E6'] }
+      { label: 'E2 + B4', notes: ['E2', ['B4', 0.7]] },
+      { label: 'E maj9', notes: ['E3', 'G#3', 'B3', 'D#4', 'F#4'].map((n) => [n, 0.7]) },
+      { label: 'A maj9', notes: ['A2', 'A3', 'C#4', 'E4', 'B4'].map((n) => [n, 0.7]) },
     ],
     kbStartOct: 4,
     sliders: [
-      { key: 'hp', label: 'High-Pass Air', min: 80, max: 1200, step: 10, val: 240, unit: 'Hz' },
-      { key: 'cutoff', label: 'Top Shimmer LP', min: 2000, max: 10000, step: 100, val: 7200, unit: 'Hz' },
-      { key: 'octMix', label: '+1 Oct Sine', min: 0, max: 0.7, step: 0.02, val: 0.32, unit: '%' },
-      { key: 'attack', label: 'Amp Attack', min: 0.05, max: 1.0, step: 0.02, val: 0.45, unit: 's' },
-      { key: 'release', label: 'Crossfade Rel', min: 0.2, max: 1.8, step: 0.05, val: 0.80, unit: 's' },
-      { key: 'chorus', label: 'Ensemble Mix', min: 0, max: 1, step: 0.02, val: 0.62, unit: '%' }
+      { key: 'cutoff', label: 'Low-pass', min: 500, max: 9000, step: 10, unit: 'Hz' },
+      { key: 'attack', label: 'Attack', min: 0.01, max: 1, step: 0.01, unit: 's' },
+      { key: 'release', label: 'Release', min: 0.05, max: 2, step: 0.01, unit: 's' },
+      { key: 'triMix', label: 'Triangle', min: 0, max: 1, step: 0.01, unit: '%' },
+      { key: 'chorus', label: 'Chorus', min: 0, max: 1, step: 0.01, unit: '%' },
+      { key: 'reverb', label: 'Reverb', min: 0, max: 0.6, step: 0.01, unit: '%' },
     ],
     op1f: {
-      pageTitle: 'T1 · CLUSTER + T3 · NITRO (HP)',
-      playMode: 'Shift + T2 → POLY (Play 1 octave higher!)',
+      pageTitle: 'DIMENSION',
+      playMode: 'shift + T2: poly',
       knobs: [
-        { color: 'blue', name: 'Waves', val: '4–5 Waves', pct: 0.72 },
-        { color: 'ochre', name: 'Wave Shape', val: 'Bright Tri/Saw', pct: 0.60 },
-        { color: 'grey', name: 'Spread', val: 'Octave Stack', pct: 0.78 },
-        { color: 'orange', name: 'Unitor', val: '38% Ensemble', pct: 0.38 }
+        { color: 'blue', name: 'Waveform', val: 'Sawtooth', pct: 0.5 },
+        { color: 'ochre', name: 'Stereo', val: 'Some', pct: 0.35 },
+        { color: 'grey', name: 'Filter freq', val: 'Mostly open', pct: 0.65 },
+        { color: 'orange', name: 'Resonance', val: 'Off', pct: 0.02 },
       ],
-      secKey: 'T3',
-      secTitle: 'NITRO FX (AIRY HIGH-PASS SHAPER)',
+      secKey: 'T2',
+      secTitle: 'ENVELOPE',
       envKnobs: [
-        { color: 'blue', name: 'Nitro HP', val: '40% (240Hz)', pct: 0.40 },
-        { color: 'ochre', name: 'Env Follow', val: '0% (Steady)', pct: 0.50 },
-        { color: 'grey', name: 'Nitro Res', val: '8% (Smooth)', pct: 0.08 },
-        { color: 'orange', name: 'Nitro LP', val: '85% (Airy)', pct: 0.85 }
+        { color: 'blue', name: 'Attack', val: 'Near minimum', pct: 0.03 },
+        { color: 'ochre', name: 'Decay', val: 'Any', pct: 0.5 },
+        { color: 'grey', name: 'Sustain', val: 'Full', pct: 1 },
+        { color: 'orange', name: 'Release', val: 'Long, 2–3 s', pct: 0.65 },
       ],
       steps: [
-        '<strong>T1 Synth (<code>Cluster</code>):</strong> Stack 4–5 oscillators with <span class="dot-inline" style="background:var(--op-blue)"></span><strong>Blue</strong>, shape a smooth bright tone with <span class="dot-inline" style="background:var(--op-ochre)"></span><strong>Ochre</strong>, open <span class="dot-inline" style="background:var(--op-grey)"></span><strong>Grey</strong> (Spread) to include octave harmonics, and dial <span class="dot-inline" style="background:var(--op-orange)"></span><strong>Orange</strong> (Unitor) to ~38% for shimmering string-machine ensemble.',
-        '<strong>T2 Envelope (ADSR):</strong> Slow Attack (~450 ms), full Sustain (95–100%), long Release (~800 ms) so E maj9 and A maj9 dissolve seamlessly into each other.',
-        '<strong>T3 FX (<code>Nitro</code> as Airy High-Pass):</strong> Turn <span class="dot-inline" style="background:var(--op-blue)"></span><strong>Blue</strong> (HP) up to ~40% (~240 Hz) to strip all bass mud and make the chords float, and keep <span class="dot-inline" style="background:var(--op-orange)"></span><strong>Orange</strong> (LP) open (~85%). Slowly sweep Blue higher from 2:42–2:56 for the original’s airy fade-out!'
+        '<strong>Set the release by ear.</strong> Play three notes a beat apart and let go of each. The first should still be ringing when the third arrives.',
+        '<strong>Play it as a slow roll.</strong> Follow the order below left and hold each note for a bar or more. Loose timing suits it.',
+        '<strong>Record in two passes</strong> if notes start cutting each other off: the low roots and lower notes first, the high notes on another track.',
+        `<strong>Mother on <code>T3</code></strong>, with ${enc('orange')} (mix) low. No high-pass: the low roots belong there.`,
       ],
-      fxTrain: null,
-      openFieldAlt: '<strong>Optional Open Field Engine (Huge Upgrade Here!):</strong> <code>fantastico</code> — a 1970s Italian String Machine with blendable Strings, Choir &amp; Organ plus built-in Ensemble chorus! (Or <code>boarder</code> / <code>organ</code> for pure drawbar shimmer.)'
-    }
-  }
+      fxTrain: {
+        wagons: ['Dimension (stock)', 'footage (chorus)', 'mother (light)'],
+        items: [
+          `<strong><code>footage</code></strong> on a classic mode (I or II), ${enc('orange')} (mix) around the middle, adds the chorus the stock version lacks. Its VHS mode adds more wobble, which is nice here but is not what I measured.`,
+        ],
+      },
+      openFieldAlt: '<strong>A different flavour:</strong> <code>fantastico</code> is a lovely string machine and suits the mood, but it is softer than the record, which is clearly saws.',
+    },
+  },
 ];
 
 // ============================================================================
-// 2. WEB AUDIO API ENGINE (1:1 MATCH TO V7 VERIFIED PYTHON DSP)
+// 2. WEB AUDIO ENGINE
+// Every number a voice uses lives in PATCH. Sliders edit a copy of it.
 // ============================================================================
 let audioCtx = null;
 let masterGain = null;
@@ -1128,53 +1154,98 @@ let currentPlayingBtn = null;
 const synthState = {};
 const analysers = {};
 const pulseWaveCache = {};
-const asymDriveCache = {};
+const driveCache = {};
+let reverbBuffer = null;
+
+const PATCH = {
+  'synth-1': { center: -7.8, bank: 31.9, pair: 10.7, level: 0.3254, attack: 0.7095, attackPow: 2.117, release: 0.01026, fAttack: 0.9648, fPow: 2.76, baseCutoff: 376.2, peakCutoff: 3463, q: 0.706, sub: 0.7096 },
+  'synth-2': { level: 0.497, sustain: 0.9107, decay: 0.06466, release: 0.02234, cutoff: 122.3, keyTrack: 0.8386, peakFc: 3143, fDecay: 0.02573, q: 0.6882, drive: 5.063, pulseMix: 0.6618, pw: 0.2899, detune: 12.11, sub: 0.02138, chorus: 0.8999 },
+  'synth-3': { pump: 0.87, recover: 0.22, level: 0.3303, attack: 0.009154, release: 0.07694, hp: 406.4, cutoff: 4335, q: 0.6662, pw: 0.2541, width: 0.7465, center: -13.57, detune: 27.14, pulseMix: 0.3305, octave: 0.05655, delayMix: 0.3066, reverb: 0.2115 },
+  'synth-4': { level: 0.4077, start: 0.7496, attack: 0.1429, release: 0.01519, cutoff: 4265, q: 1.182, pw: 0.4687, detune: 0, width: 0.3804, delayMix: 0.1013, feedback: 0.2223, echoLp: 5714, spread: 0, reverb: 0.6 },
+  'synth-5': { center: -3, level: 0.4578, attack: 0.01, attackPow: 1.875, release: 0.8792, hp: 98.61, cutoff: 3773, keyTrack: 0, q: 0.8298, triMix: 0.2012, detune: 6.778, chorus: 0.4754, chorusDepth: 3.799, reverb: 0.1656 },
+};
+
+const LISTEN_GAIN = 0.8; // applied to the synths and to the original, so A/B is level-matched
+
+function softClipCurve() {
+  const N = 4096, c = new Float32Array(N), knee = 0.8;
+  for (let i = 0; i < N; i++) {
+    const x = (i * 2) / (N - 1) - 1, a = Math.abs(x);
+    c[i] = a <= knee ? x : Math.sign(x) * (knee + (1 - knee) * Math.tanh((a - knee) / (1 - knee)));
+  }
+  return c;
+}
 
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
-    const comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -10;
-    comp.knee.value = 12;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.12;
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.85;
-    masterGain.connect(comp);
-    comp.connect(audioCtx.destination);
+    masterGain.gain.value = LISTEN_GAIN;
+    const clip = audioCtx.createWaveShaper(); // transparent below -2 dBFS, only catches peaks
+    clip.curve = softClipCurve();
+    masterGain.connect(clip);
+    clip.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
 
-function getPulseWave(ctx, pw) {
-  const key = pw.toFixed(2);
-  if (pulseWaveCache[key]) return pulseWaveCache[key];
-  const N = 48;
-  const real = new Float32Array(N + 1);
-  const imag = new Float32Array(N + 1);
-  for (let k = 1; k <= N; k++) {
-    real[k] = (2 / (Math.PI * k)) * Math.sin(Math.PI * k * pw);
-  }
-  const wave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
-  pulseWaveCache[key] = wave;
-  return wave;
+function gainNode(ctx, value, dest) {
+  const g = ctx.createGain();
+  g.gain.value = value;
+  if (dest) g.connect(dest);
+  return g;
 }
 
-function getAsymDriveCurve(amount) {
+function filterNode(ctx, type, freq, q, dest) {
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  if (dest) f.connect(dest);
+  return f;
+}
+
+function panNode(ctx, pan, dest) {
+  const p = ctx.createStereoPanner();
+  p.pan.value = pan;
+  if (dest) p.connect(dest);
+  return p;
+}
+
+// Web Audio's low-pass Q is in dB; this takes the usual linear Q.
+const qdB = (q) => 20 * Math.log10(Math.max(0.05, q));
+
+function startOsc(ctx, type, freq, cents, t0, t1, dest) {
+  const o = ctx.createOscillator();
+  if (typeof type === 'string') o.type = type; else o.setPeriodicWave(type);
+  o.frequency.value = freq;
+  o.detune.value = cents;
+  o.connect(dest);
+  o.start(t0);
+  o.stop(t1);
+  activeNodes.push(o);
+  return o;
+}
+
+function getPulseWave(ctx, pw) {
+  const key = pw.toFixed(3);
+  if (pulseWaveCache[key]) return pulseWaveCache[key];
+  const N = 128, real = new Float32Array(N + 1), imag = new Float32Array(N + 1);
+  for (let k = 1; k <= N; k++) real[k] = (4 / (Math.PI * k)) * Math.sin(Math.PI * k * pw);
+  return (pulseWaveCache[key] = ctx.createPeriodicWave(real, imag, { disableNormalization: true }));
+}
+
+function getDriveCurve(amount) {
   const key = amount.toFixed(2);
-  if (asymDriveCache[key]) return asymDriveCache[key];
-  const N = 1024;
-  const curve = new Float32Array(N);
-  const norm = Math.tanh(amount);
+  if (driveCache[key]) return driveCache[key];
+  const N = 2048, c = new Float32Array(N), norm = Math.tanh(amount);
   for (let i = 0; i < N; i++) {
     const x = (i * 2) / (N - 1) - 1;
-    curve[i] = Math.tanh((x + 0.12 * x * x) * amount) / norm;
+    c[i] = Math.tanh((x + 0.12 * x * x) * amount) / norm;
   }
-  asymDriveCache[key] = curve;
-  return curve;
+  return (driveCache[key] = c);
 }
 
 function getAnalyser(synthId) {
@@ -1189,664 +1260,372 @@ function getAnalyser(synthId) {
   return analysers[synthId];
 }
 
-// ZERO-FLANGER Mid/Side Split-Band Stereo Surround Matrix!
-// Keeps < splitHz centered (tight mono low-end), expands > splitHz purely via M/S gain!
-function createMSWidthSplit(ctx, dest, splitHz = 150, sideGain = 1.18, midGain = 0.90) {
-  const input = ctx.createGain();
-  const split = ctx.createChannelSplitter(2);
-  input.connect(split);
-
-  // Mid = 0.5*(L + R), Side = 0.5*(L - R)
-  const midNode = ctx.createGain(); midNode.gain.value = 0.5 * midGain;
-  const sideRaw = ctx.createGain(); sideRaw.gain.value = 0.5;
-  const negR = ctx.createGain(); negR.gain.value = -1.0;
-
-  split.connect(midNode, 0);
-  split.connect(midNode, 1);
-  split.connect(sideRaw, 0);
-  split.connect(negR, 1);
-  negR.connect(sideRaw);
-
-  // High-pass Side above splitHz (keeps low bass centered!)
-  const sideHP = ctx.createBiquadFilter();
-  sideHP.type = 'highpass'; sideHP.frequency.value = splitHz; sideHP.Q.value = 0.707;
-  const sideLP = ctx.createBiquadFilter();
-  sideLP.type = 'lowpass'; sideLP.frequency.value = splitHz; sideLP.Q.value = 0.707;
-
-  const sHiG = ctx.createGain(); sHiG.gain.value = sideGain;
-  const sLoG = ctx.createGain(); sLoG.gain.value = 0.45;
-  sideRaw.connect(sideHP); sideHP.connect(sHiG);
-  sideRaw.connect(sideLP); sideLP.connect(sLoG);
-
-  const sideSum = ctx.createGain();
-  sHiG.connect(sideSum); sLoG.connect(sideSum);
-
-  // Recombine: L = Mid + Side, R = Mid - Side
-  const outL = ctx.createGain();
-  const outR = ctx.createGain();
-  const invSide = ctx.createGain(); invSide.gain.value = -1.0;
-  midNode.connect(outL); sideSum.connect(outL);
-  midNode.connect(outR); sideSum.connect(invSide); invSide.connect(outR);
-
-  const merge = ctx.createChannelMerger(2);
-  outL.connect(merge, 0, 0);
-  outR.connect(merge, 0, 1);
-  merge.connect(dest);
-  return { input };
+// --- Envelopes --------------------------------------------------------------
+// Rise from `from` to `to` over `dur`; pow > 1 starts slowly. geometric = sweep in octaves.
+function riseCurve(from, to, pow, geometric) {
+  const N = 96, c = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = Math.pow(i / (N - 1), pow);
+    c[i] = geometric ? from * Math.pow(to / from, u) : from + (to - from) * u;
+  }
+  return c;
 }
 
-// Non-flanging quadrature high-passed subtle stereo shimmer
-function createQuadratureChorus(ctx, dest, rate, depthMs, baseMs, mix, hpWetHz = 240, stopAt = null) {
+// Swell to `peak`, hold, then fade with time constant `tau` from t0 + gate.
+function swell(param, t0, gate, attack, tau, peak, pow, from = 0, geometric = false) {
+  const a = Math.max(0.003, Math.min(attack, gate - 0.004));
+  param.setValueAtTime(from, Math.max(0, t0 - 0.001));
+  param.setValueCurveAtTime(riseCurve(from, peak, pow, geometric), t0, a);
+  param.setTargetAtTime(from, t0 + gate, tau);
+  return t0 + gate + tau * 7;
+}
+
+// --- Effects ----------------------------------------------------------------
+function createChorus(ctx, dest, { rate, depthMs, baseMs, mix, hp }, stopAt) {
   const input = ctx.createGain();
   input.connect(dest);
-  if (mix <= 0.01) return { input };
-
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass'; hp.frequency.value = hpWetHz; hp.Q.value = 0.707;
-  input.connect(hp);
-
-  const delL = ctx.createDelay(0.05); delL.delayTime.value = baseMs / 1000;
-  const delR = ctx.createDelay(0.05); delR.delayTime.value = (baseMs + 1.3) / 1000;
-
-  const lfoL = ctx.createOscillator(); lfoL.type = 'sine'; lfoL.frequency.value = rate;
-  const lfoR = ctx.createOscillator(); lfoR.type = 'sine'; lfoR.frequency.value = rate * 1.07;
-  const gL = ctx.createGain(); gL.gain.value = depthMs / 1000;
-  const gR = ctx.createGain(); gR.gain.value = depthMs / 1000;
-  lfoL.connect(gL); gL.connect(delL.delayTime);
-  lfoR.connect(gR); gR.connect(delR.delayTime);
-  lfoL.start(); lfoR.start();
-  if (stopAt !== null) { lfoL.stop(stopAt); lfoR.stop(stopAt); }
-  activeNodes.push(lfoL, lfoR);
-
-  const wL = ctx.createGain(); wL.gain.value = mix;
-  const wR = ctx.createGain(); wR.gain.value = mix;
-  const pL = ctx.createStereoPanner(); pL.pan.value = -0.9;
-  const pR = ctx.createStereoPanner(); pR.pan.value = 0.9;
-
-  hp.connect(delL); delL.connect(wL); wL.connect(pL); pL.connect(dest);
-  hp.connect(delR); delR.connect(wR); wR.connect(pR); pR.connect(dest);
-  return { input };
+  if (mix < 0.01) return input;
+  const send = filterNode(ctx, 'highpass', hp, 0);
+  input.connect(send);
+  [-1, 1].forEach((side) => {
+    const d = ctx.createDelay(0.06);
+    d.delayTime.value = (baseMs + (side > 0 ? 1.3 : 0)) / 1000;
+    const depth = gainNode(ctx, (side * depthMs) / 1000, d.delayTime);
+    startOsc(ctx, 'sine', side > 0 ? rate * 1.07 : rate, 0, ctx.currentTime, stopAt, depth);
+    send.connect(d);
+    d.connect(gainNode(ctx, mix, panNode(ctx, side * 0.95, dest)));
+  });
+  return input;
 }
 
-// TRUE 6-STAGE STEREO ANALOG PHASER (chained BiquadFilterNode 'allpass' stages!)
-function createAnalogPhaser6Stage(ctx, dest, rate = 1.6, minHz = 360, maxHz = 2800, mix = 0.88, stopAt = null) {
-  const input = ctx.createGain();
-  const dry = ctx.createGain(); dry.gain.value = 1.0 - mix * 0.45;
-  input.connect(dry); dry.connect(dest);
-  if (mix <= 0.01) return { input };
-
-  const split = ctx.createChannelSplitter(2);
-  input.connect(split);
-  const merge = ctx.createChannelMerger(2);
-  const wetGain = ctx.createGain(); wetGain.gain.value = mix;
-  merge.connect(wetGain); wetGain.connect(dest);
-
-  const centerHz = Math.sqrt(minHz * maxHz);
-  const halfOctCents = 1200 * Math.log2(maxHz / centerHz); // sweep in cents = exponential frequency sweep!
-
-  for (let ch = 0; ch < 2; ch++) {
-    // Stereo offset LFO (slightly offset rate/phase for wide psychedelic swirl!)
-    const lfo = ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = ch === 0 ? rate : rate * 1.04;
-    const lfoG = ctx.createGain();
-    lfoG.gain.value = halfOctCents;
-    lfo.connect(lfoG);
-    lfo.start();
-    if (stopAt !== null) lfo.stop(stopAt);
-    activeNodes.push(lfo);
-
-    let prev = null;
-    for (let st = 0; st < 6; st++) {
-      const ap = ctx.createBiquadFilter();
-      ap.type = 'allpass';
-      ap.frequency.value = centerHz;
-      ap.Q.value = 0.85;
-      lfoG.connect(ap.detune);
-      if (st === 0) split.connect(ap, ch);
-      else prev.connect(ap);
-      prev = ap;
-    }
-    prev.connect(merge, 0, ch);
-  }
-  return { input };
-}
-
-function createStereoDelay(ctx, dest, delaySec, feedback, mix, lpHz) {
+// Ping-pong echo: first repeat on one side, second on the other.
+function createEcho(ctx, dest, { time, feedback, mix, lp, spread }) {
   const input = ctx.createGain();
   input.connect(dest);
-  if (mix <= 0.01) return { input };
-
-  const dL = ctx.createDelay(1.0);
-  const dR = ctx.createDelay(1.0);
-  dL.delayTime.value = delaySec;
-  dR.delayTime.value = delaySec * 1.015;
-
-  const lpL = ctx.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = lpHz;
-  const lpR = ctx.createBiquadFilter(); lpR.type = 'lowpass'; lpR.frequency.value = lpHz;
-  const fbL = ctx.createGain(); fbL.gain.value = feedback;
-  const fbR = ctx.createGain(); fbR.gain.value = feedback;
-  const wetL = ctx.createGain(); wetL.gain.value = mix;
-  const wetR = ctx.createGain(); wetR.gain.value = mix;
-  const pL = ctx.createStereoPanner(); pL.pan.value = -0.58;
-  const pR = ctx.createStereoPanner(); pR.pan.value = 0.58;
-
-  input.connect(dL); dL.connect(lpL); lpL.connect(wetL); wetL.connect(pL); pL.connect(dest);
-  lpL.connect(fbL); fbL.connect(dR);
-  dR.connect(lpR); lpR.connect(wetR); wetR.connect(pR); pR.connect(dest);
-  lpR.connect(fbR); fbR.connect(dL);
-  return { input };
+  if (mix < 0.01) return input;
+  const taps = [-1, 1].map((side) => {
+    const d = ctx.createDelay(2);
+    d.delayTime.value = time;
+    const f = filterNode(ctx, 'lowpass', lp, 0);
+    d.connect(f);
+    f.connect(gainNode(ctx, mix, panNode(ctx, side * spread, dest)));
+    return { d, f };
+  });
+  input.connect(taps[0].d);
+  taps[0].f.connect(gainNode(ctx, feedback, taps[1].d));
+  taps[1].f.connect(gainNode(ctx, feedback, taps[0].d));
+  return input;
 }
 
-function schedConcaveADSR(param, t0, gate, a, d, s, r, peak = 1.0, base = 0.0001, attPow = 1.0, expMap = false) {
-  const aSafe = Math.max(0.004, a);
-  const tAtk = t0 + aSafe;
-  const tRel = t0 + Math.max(gate, aSafe + 0.005);
-  param.cancelScheduledValues(t0);
-
-  if (attPow > 1.05 || expMap) {
-    const steps = 64;
-    const curve = new Float32Array(steps);
-    const ratio = peak / Math.max(1e-5, base);
-    for (let i = 0; i < steps; i++) {
-      const u = Math.pow(i / (steps - 1), attPow);
-      curve[i] = expMap ? (base * Math.pow(ratio, u)) : (base + (peak - base) * u);
+function createReverb(ctx, dest, mix) {
+  const input = ctx.createGain();
+  input.connect(dest);
+  if (mix < 0.01) return input;
+  if (!reverbBuffer) {
+    const N = Math.round(ctx.sampleRate * 2.6);
+    reverbBuffer = ctx.createBuffer(2, N, ctx.sampleRate);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (let ch = 0; ch < 2; ch++) {
+      const x = reverbBuffer.getChannelData(ch);
+      for (let i = 0; i < N; i++) x[i] = rnd() * Math.exp((-3.2 * i) / N) * Math.min(1, i / 1200);
     }
-    param.setValueCurveAtTime(curve, t0, aSafe);
-  } else {
-    param.setValueAtTime(base, t0);
-    param.linearRampToValueAtTime(peak, tAtk);
   }
-
-  const susVal = expMap ? (base * Math.pow(peak / Math.max(1e-5, base), s)) : (base + (peak - base) * s);
-  const tAfterAtk = tAtk + 0.002;
-  const tRelSafe = Math.max(tRel, tAfterAtk + 0.005);
-  param.setTargetAtTime(susVal, tAfterAtk, Math.max(0.01, d / 3.8));
-  param.setValueAtTime(susVal, tRelSafe);
-  param.setTargetAtTime(base, tRelSafe + 0.001, Math.max(0.01, r / 4.2));
-  return tRelSafe + r + 0.18;
+  const conv = ctx.createConvolver();
+  conv.buffer = reverbBuffer;
+  const send = filterNode(ctx, 'highpass', 250, 0, conv);
+  input.connect(send);
+  conv.connect(gainNode(ctx, mix, dest));
+  return input;
 }
 
-function schedExpFilterPluck(param, t0, gate, a, d, s, r, peakFc, baseFc) {
-  const aSafe = Math.max(0.001, a);
-  const dSafe = Math.max(0.02, d);
-  const tAtk = t0 + aSafe;
-  const tRel = t0 + Math.max(gate, aSafe + 0.006);
-  param.cancelScheduledValues(t0);
-  param.setValueAtTime(baseFc, t0);
-  param.exponentialRampToValueAtTime(Math.max(25, peakFc), tAtk);
-
-  const steps = 48;
-  const decCurve = new Float32Array(steps);
-  const ratio = peakFc / Math.max(25, baseFc);
-  const tCurveStart = tAtk + 0.001;
-  const decLen = Math.min(dSafe * 2.6, Math.max(0.02, tRel - tCurveStart - 0.002));
-  for (let i = 0; i < steps; i++) {
-    const t = (i / (steps - 1)) * decLen;
-    const fEnv = s + (1 - s) * Math.exp(-4.0 * t / dSafe);
-    decCurve[i] = Math.max(25, baseFc * Math.pow(ratio, fEnv));
+// The kick ducks the lead on every beat of the drum section.
+function createPump(ctx, dest, tStart, beats, depth, recover) {
+  const g = gainNode(ctx, 1, dest);
+  if (depth < 0.01) return g;
+  const N = 64, curve = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = (i / (N - 1)) * BEAT;
+    curve[i] = 1 - depth * Math.exp(-Math.pow(t / recover, 2));
   }
-  param.setValueCurveAtTime(decCurve, tCurveStart, decLen);
-  const endFc = decCurve[steps - 1];
-  const tRelSafe = Math.max(tRel, tCurveStart + decLen + 0.002);
-  param.setValueAtTime(endFc, tRelSafe);
-  param.setTargetAtTime(baseFc, tRelSafe + 0.001, Math.max(0.015, r / 3.5));
-}
-
-// ============================================================================
-// 3. INDIVIDUAL SYNTH VOICE PLAYERS (MATCHING V7 PYTHON LAB 1:1)
-// ============================================================================
-
-function playSynth1Chord(notes, t0, gate, outNode) {
-  const ctx = ensureAudio();
-  const st = synthState['synth-1'];
-  // Independent L and R filter/amp buses (so independent L/R oscillator banks stay truly decorrelated!)
-  const busL = ctx.createGain(); const busR = ctx.createGain();
-  const lp1L = ctx.createBiquadFilter(); lp1L.type = 'lowpass'; lp1L.Q.value = 0.80;
-  const lp2L = ctx.createBiquadFilter(); lp2L.type = 'lowpass'; lp2L.Q.value = 0.707;
-  const lp1R = ctx.createBiquadFilter(); lp1R.type = 'lowpass'; lp1R.Q.value = 0.80;
-  const lp2R = ctx.createBiquadFilter(); lp2R.type = 'lowpass'; lp2R.Q.value = 0.707;
-  const ampL = ctx.createGain(); const ampR = ctx.createGain();
-
-  const baseFc = st.baseCutoff;
-  const peakFc = Math.max(baseFc + 200, st.peakCutoff);
-  [lp1L, lp2L, lp1R, lp2R].forEach(f => {
-    schedConcaveADSR(f.frequency, t0, gate, st.fAttack, 0.40, 0.92, 0.28, peakFc, baseFc, 3.1, true);
-  });
-  const pkGain = 0.36 / Math.sqrt(notes.length);
-  const endT = schedConcaveADSR(ampL.gain, t0, gate, st.attack, 0.25, 0.95, 0.22, pkGain, 0.0001, 2.4, false);
-  schedConcaveADSR(ampR.gain, t0, gate, st.attack, 0.25, 0.95, 0.22, pkGain, 0.0001, 2.4, false);
-
-  const merge = ctx.createChannelMerger(2);
-  busL.connect(lp1L); lp1L.connect(lp2L); lp2L.connect(ampL); ampL.connect(merge, 0, 0);
-  busR.connect(lp1R); lp1R.connect(lp2R); lp2R.connect(ampR); ampR.connect(merge, 0, 1);
-  merge.connect(outNode);
-
-  const dScale = st.detune / 14.0;
-  const lDets = [-14.0 * dScale, -3.5 * dScale, +8.0 * dScale];
-  const rDets = [-9.5 * dScale,  +2.5 * dScale, +14.5 * dScale];
-
-  notes.forEach((nItem) => {
-    const nName = typeof nItem === 'string' ? nItem : nItem[0];
-    const vel = typeof nItem === 'string' ? 1.0 : nItem[1];
-    const f0 = noteFreq(nName);
-    [[lDets, busL], [rDets, busR]].forEach(([dets, targetBus]) => {
-      dets.forEach((detC) => {
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.value = f0;
-        osc.detune.value = detC;
-        const lfo = ctx.createOscillator();
-        lfo.frequency.value = 0.22 + Math.random() * 0.14;
-        const lfoG = ctx.createGain(); lfoG.gain.value = 2.8;
-        lfo.connect(lfoG); lfoG.connect(osc.detune);
-
-        const g = ctx.createGain(); g.gain.value = vel / 3.0;
-        osc.connect(g); g.connect(targetBus);
-        osc.start(t0); lfo.start(t0);
-        osc.stop(endT); lfo.stop(endT);
-        activeNodes.push(osc, lfo);
-      });
-    });
-  });
-}
-
-function playSynth2Note(noteName, t0, gate, outNode) {
-  const ctx = ensureAudio();
-  const st = synthState['synth-2'];
-  const f0 = noteFreq(noteName);
-  const sum = ctx.createGain();
-  const pwWave = getPulseWave(ctx, 0.26);
-
-  // Micro +1.4 semitone pitch-punch decaying in 9ms -> tight analog snap without laser chirp!
-  const fStart = f0 * Math.pow(2, 1.4 / 12);
-
-  const oscSaw = ctx.createOscillator(); oscSaw.type = 'sawtooth';
-  oscSaw.frequency.setValueAtTime(fStart, t0);
-  oscSaw.frequency.exponentialRampToValueAtTime(f0, t0 + 0.011);
-  const gSaw = ctx.createGain(); gSaw.gain.value = 0.70;
-
-  const oscPls = ctx.createOscillator(); oscPls.setPeriodicWave(pwWave); oscPls.detune.value = 6;
-  oscPls.frequency.setValueAtTime(fStart, t0);
-  oscPls.frequency.exponentialRampToValueAtTime(f0, t0 + 0.011);
-  const gPls = ctx.createGain(); gPls.gain.value = 0.38;
-
-  // Brief 2:1 FM woody slap edge (modulator at 2*f0 -> carrier sine frequency, decaying in 26ms!)
-  const fmCar = ctx.createOscillator(); fmCar.type = 'sine';
-  fmCar.frequency.setValueAtTime(fStart, t0);
-  fmCar.frequency.exponentialRampToValueAtTime(f0, t0 + 0.011);
-  const fmMod = ctx.createOscillator(); fmMod.type = 'sine';
-  fmMod.frequency.setValueAtTime(fStart * 2, t0);
-  fmMod.frequency.exponentialRampToValueAtTime(f0 * 2, t0 + 0.011);
-  const fmDepth = ctx.createGain();
-  fmDepth.gain.setValueAtTime(Math.max(0.01, st.fmBite * f0 * 2.0), t0);
-  fmDepth.gain.exponentialRampToValueAtTime(0.01, t0 + 0.055);
-  fmMod.connect(fmDepth); fmDepth.connect(fmCar.frequency);
-  const gFm = ctx.createGain(); gFm.gain.value = 0.48;
-
-  oscSaw.connect(gSaw); gSaw.connect(sum);
-  oscPls.connect(gPls); gPls.connect(sum);
-  fmCar.connect(gFm); gFm.connect(sum);
-
-  // Blazing 78ms 24 dB/oct resonant LP snap (5400Hz -> 135Hz + 0.85*f0, Q=2.85!)
-  const lp1 = ctx.createBiquadFilter(); lp1.type = 'lowpass'; lp1.Q.value = st.q;
-  const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = 0.707 + Math.max(0, st.q - 0.707) * 0.42;
-  const baseFc = st.cutoff + 0.85 * f0;
-  const peakFc = Math.max(baseFc + 400, st.peakFc);
-  schedExpFilterPluck(lp1.frequency, t0, gate, 0.001, st.fDecay, 0.09, 0.05, peakFc, baseFc);
-  schedExpFilterPluck(lp2.frequency, t0, gate, 0.001, st.fDecay, 0.09, 0.05, peakFc, baseFc);
-
-  // Crisp asymmetric transistor drive
-  const preDrive = ctx.createGain(); preDrive.gain.value = 1.45;
-  const shaper = ctx.createWaveShaper();
-  shaper.curve = getAsymDriveCurve(st.drive);
-  shaper.oversample = '2x';
-
-  const amp = ctx.createGain();
-  const endT = schedConcaveADSR(amp.gain, t0, gate, 0.001, 0.14, 0.76, 0.055, 0.40, 0.0001, 1.0, false);
-
-  // Parallel clean sub sine reinforcement so bottom stays massive!
-  const subOsc = ctx.createOscillator(); subOsc.type = 'sine'; subOsc.frequency.value = f0;
-  const subGain = ctx.createGain(); subGain.gain.value = 0.24;
-  subOsc.connect(subGain); subGain.connect(amp);
-
-  sum.connect(lp1); lp1.connect(lp2); lp2.connect(preDrive); preDrive.connect(shaper); shaper.connect(amp);
-  amp.connect(outNode);
-  [oscSaw, oscPls, fmCar, fmMod, subOsc].forEach(o => { o.start(t0); o.stop(endT); activeNodes.push(o); });
-}
-
-function playSynth3Notes(notes, t0, gate, outNode) {
-  const ctx = ensureAudio();
-  const st = synthState['synth-3'];
-  const bus = ctx.createGain();
-  // Resonant LP breathing gently at phaserRate!
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = st.cutoff; lp.Q.value = 1.65;
-  const fLfo = ctx.createOscillator(); fLfo.type = 'sine'; fLfo.frequency.value = st.phaserRate;
-  const fLfoG = ctx.createGain(); fLfoG.gain.value = 700;
-  fLfo.connect(fLfoG); fLfoG.connect(lp.frequency);
-
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300; hp.Q.value = 0.707;
-  const amp = ctx.createGain();
-  const endT = schedConcaveADSR(amp.gain, t0, gate, 0.025, 0.22, 0.88, 0.26, 0.30 / Math.sqrt(notes.length), 0.0001, 1.0, false);
-  fLfo.start(t0); fLfo.stop(endT);
-  activeNodes.push(fLfo);
-
-  bus.connect(lp); lp.connect(hp); hp.connect(amp); amp.connect(outNode);
-
-  // Shared organic dual-LFO pitch flutter (+-13c @ 5.4Hz + slow drift +-7c @ phaserRate)
-  const vibFast = ctx.createOscillator(); vibFast.frequency.value = 5.4;
-  const vibFastG = ctx.createGain(); vibFastG.gain.value = st.flutter;
-  vibFast.connect(vibFastG);
-
-  const vibSlow = ctx.createOscillator(); vibSlow.frequency.value = st.phaserRate;
-  const vibSlowG = ctx.createGain(); vibSlowG.gain.value = st.flutter * 0.54;
-  vibSlow.connect(vibSlowG);
-  vibFast.start(t0); vibFast.stop(endT);
-  vibSlow.start(t0); vibSlow.stop(endT);
-  activeNodes.push(vibFast, vibSlow);
-
-  const pwWave = getPulseWave(ctx, 0.24);
-  notes.forEach((nItem) => {
-    const nn = typeof nItem === 'string' ? nItem : nItem[0];
-    const vel = typeof nItem === 'string' ? 1.0 : nItem[1];
-    const f0 = noteFreq(nn);
-
-    [[-11, -0.45], [+11, +0.45]].forEach(([detC, panVal]) => {
-      const pan = ctx.createStereoPanner(); pan.pan.value = panVal;
-
-      const oPls = ctx.createOscillator(); oPls.setPeriodicWave(pwWave); oPls.frequency.value = f0; oPls.detune.value = detC;
-      const gPls = ctx.createGain(); gPls.gain.value = 0.48 * vel * 0.5;
-      const oSaw = ctx.createOscillator(); oSaw.type = 'sawtooth'; oSaw.frequency.value = f0; oSaw.detune.value = detC;
-      const gSaw = ctx.createGain(); gSaw.gain.value = 0.42 * vel * 0.5;
-      const oOct = ctx.createOscillator(); oOct.type = 'sawtooth'; oOct.frequency.value = f0 * 2; oOct.detune.value = detC;
-      const gOct = ctx.createGain(); gOct.gain.value = 0.28 * vel * 0.5;
-
-      [oPls, oSaw, oOct].forEach(o => {
-        vibFastG.connect(o.detune);
-        vibSlowG.connect(o.detune);
-      });
-      oPls.connect(gPls); gPls.connect(pan);
-      oSaw.connect(gSaw); gSaw.connect(pan);
-      oOct.connect(gOct); gOct.connect(pan);
-      pan.connect(bus);
-
-      [oPls, oSaw, oOct].forEach(o => { o.start(t0); o.stop(endT); activeNodes.push(o); });
-    });
-  });
-}
-
-function createSidechainPumpBus(ctx, dest, tStart, nBeats, depthMax) {
-  const g = ctx.createGain();
-  g.gain.value = 1.0;
-  g.connect(dest);
-  if (depthMax <= 0.01) return g;
-  const steps = 24;
-  for (let b = 0; b < nBeats; b++) {
-    const isKick = (b % 2 === 0);
-    const d = isKick ? depthMax : depthMax * 0.58;
-    const curve = new Float32Array(steps);
-    for (let i = 0; i < steps; i++) {
-      const ph = i / (steps - 1);
-      curve[i] = Math.max(0.05, 1.0 - d * Math.exp(-ph / 0.22));
-    }
-    g.gain.setValueCurveAtTime(curve, tStart + b * BEAT, BEAT * 0.96);
-  }
+  for (let b = 0; b < beats; b++) g.gain.setValueCurveAtTime(curve, tStart + b * BEAT, BEAT * 0.98);
   return g;
 }
 
-function playSynth4Note(noteName, t0, gate, outNode) {
-  const ctx = ensureAudio();
-  const st = synthState['synth-4'];
-  const f0 = noteFreq(noteName);
-  const bus = ctx.createGain();
+// ============================================================================
+// 3. VOICES
+// ============================================================================
+const asPair = (n) => (typeof n === 'string' ? [n, 1] : n);
 
-  const o1 = ctx.createOscillator(); o1.type = 'square'; o1.frequency.value = f0; o1.detune.value = -st.detune;
-  const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = f0; o2.detune.value = +st.detune;
-  const p1 = ctx.createStereoPanner(); p1.pan.value = -0.26;
-  const p2 = ctx.createStereoPanner(); p2.pan.value = 0.26;
-  const g1 = ctx.createGain(); g1.gain.value = 0.5;
-  const g2 = ctx.createGain(); g2.gain.value = 0.5;
-
-  o1.connect(g1); g1.connect(p1); p1.connect(bus);
-  o2.connect(g2); g2.connect(p2); p2.connect(bus);
-
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = st.q;
-  schedConcaveADSR(lp.frequency, t0, gate, 0.006, 0.15, 0.55, 0.12, Math.min(12000, st.cutoff + 1800), st.cutoff, 1.0, false);
-
-  const amp = ctx.createGain();
-  const endT = schedConcaveADSR(amp.gain, t0, gate, 0.007, 0.22, 0.78, st.release, 0.26, 0.0001, 1.0, false);
-
-  bus.connect(lp); lp.connect(amp); amp.connect(outNode);
-  o1.start(t0); o2.start(t0); o1.stop(endT); o2.stop(endT);
-  activeNodes.push(o1, o2);
+// Two saws hard left, two different saws hard right, one clean sub in the middle.
+function playPad(notes, t0, gate, out, st) {
+  const ctx = audioCtx;
+  const merge = ctx.createChannelMerger(2);
+  merge.connect(out);
+  let end = t0;
+  const ends = t0 + gate + st.release * 7 + 0.05;
+  const buses = [0, 1].map((ch) => {
+    const amp = ctx.createGain();
+    amp.connect(merge, 0, ch);
+    end = swell(amp.gain, t0, gate, st.attack, st.release, st.level, st.attackPow);
+    const lp2 = filterNode(ctx, 'lowpass', st.baseCutoff, qdB(st.q), amp);
+    const lp1 = filterNode(ctx, 'lowpass', st.baseCutoff, qdB(0.6), lp2);
+    [lp1, lp2].forEach((f) => swell(f.frequency, t0, gate, st.fAttack, 0.05, st.peakCutoff, st.fPow, st.baseCutoff, true));
+    return lp1;
+  });
+  const banks = [-st.bank / 2, st.bank / 2];
+  notes.map(asPair).forEach(([name, vel, kind]) => {
+    const f = noteFreq(name);
+    if (kind === 'sub') {
+      const amp = ctx.createGain();
+      amp.connect(merge, 0, 0);
+      amp.connect(merge, 0, 1);
+      swell(amp.gain, t0, gate, st.attack, st.release, st.level * st.sub * vel, st.attackPow);
+      startOsc(ctx, 'triangle', f, 0, t0, ends, amp);
+      return;
+    }
+    banks.forEach((bank, ch) => {
+      const g = gainNode(ctx, vel, buses[ch]);
+      [-0.5, 0.5].forEach((s) => startOsc(ctx, 'sawtooth', f, st.center + bank + s * st.pair, t0, ends, g));
+    });
+  });
+  return end;
 }
 
-function playSynth5Chord(notes, t0, gate, outNode) {
-  const ctx = ensureAudio();
-  const st = synthState['synth-5'];
-  const bus = ctx.createGain();
+function playBass(notes, t0, gate, out, st) {
+  const ctx = audioCtx;
+  notes.map(asPair).forEach(([name, vel]) => {
+    const f = noteFreq(name), end = t0 + gate + 0.35;
+    const amp = gainNode(ctx, 0, out);
+    amp.gain.setValueAtTime(0, t0);
+    amp.gain.linearRampToValueAtTime(st.level * vel, t0 + 0.003);
+    amp.gain.setTargetAtTime(st.level * vel * st.sustain, t0 + 0.004, st.decay);
+    amp.gain.setTargetAtTime(0, t0 + gate, st.release);
 
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = st.hp; hp.Q.value = 0.707;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.75;
-  schedConcaveADSR(lp.frequency, t0, gate, 0.65, 0.40, 0.92, 0.60, st.cutoff, Math.min(1600, st.cutoff * 0.4), 1.8, true);
+    const drive = ctx.createWaveShaper();
+    drive.curve = getDriveCurve(st.drive);
+    drive.oversample = '4x';
+    drive.connect(amp);
+    const lp2 = filterNode(ctx, 'lowpass', 100, qdB(0.6), gainNode(ctx, 0.6, drive));
+    const lp1 = filterNode(ctx, 'lowpass', 100, qdB(st.q), lp2);
+    const base = st.cutoff * Math.pow(f / 40, st.keyTrack);
+    [lp1, lp2].forEach((lp) => {
+      lp.frequency.setValueAtTime(Math.max(base, st.peakFc), t0);
+      lp.frequency.setTargetAtTime(base, t0 + 0.002, st.fDecay);
+    });
+    startOsc(ctx, 'sawtooth', f, 0, t0, end, gainNode(ctx, 1 - st.pulseMix, lp1));
+    startOsc(ctx, getPulseWave(ctx, st.pw), f, st.detune, t0, end, gainNode(ctx, st.pulseMix * 0.6, lp1));
+    startOsc(ctx, 'sine', f, 0, t0, end, gainNode(ctx, st.sub, amp));
+  });
+}
 
-  const amp = ctx.createGain();
-  const endT = schedConcaveADSR(amp.gain, t0, gate, st.attack, 0.35, 0.95, st.release, 0.26 / Math.sqrt(notes.length), 0.0001, 1.8, false);
-
-  bus.connect(hp); hp.connect(lp); lp.connect(amp); amp.connect(outNode);
-
-  notes.forEach((nItem, idx) => {
-    const nn = typeof nItem === 'string' ? nItem : nItem[0];
-    const vel = typeof nItem === 'string' ? 1.0 : nItem[1];
-    const f0 = noteFreq(nn);
-    const basePan = notes.length > 1 ? (-0.4 + 0.8 * (idx / (notes.length - 1))) : 0;
-
-    [[-7.5, -0.15], [7.5, 0.15]].forEach(([detC, pOff]) => {
-      const pan = ctx.createStereoPanner();
-      pan.pan.value = Math.max(-0.95, Math.min(0.95, basePan + pOff));
-      const vib = ctx.createOscillator(); vib.frequency.value = 3.5 + Math.random() * 0.3;
-      const vibG = ctx.createGain(); vibG.gain.value = 2.4;
-      vib.connect(vibG);
-
-      const oSaw = ctx.createOscillator(); oSaw.type = 'sawtooth'; oSaw.frequency.value = f0; oSaw.detune.value = detC;
-      const gSaw = ctx.createGain(); gSaw.gain.value = 0.42 * vel * 0.5;
-      const oTri = ctx.createOscillator(); oTri.type = 'triangle'; oTri.frequency.value = f0; oTri.detune.value = detC;
-      const gTri = ctx.createGain(); gTri.gain.value = 0.32 * vel * 0.5;
-      const oOct = ctx.createOscillator(); oOct.type = 'sine'; oOct.frequency.value = f0 * 2; oOct.detune.value = detC;
-      const gOct = ctx.createGain(); gOct.gain.value = st.octMix * vel * 0.5;
-
-      vibG.connect(oSaw.detune); vibG.connect(oTri.detune); vibG.connect(oOct.detune);
-      oSaw.connect(gSaw); gSaw.connect(pan);
-      oTri.connect(gTri); gTri.connect(pan);
-      oOct.connect(gOct); gOct.connect(pan);
-      pan.connect(bus);
-
-      [oSaw, oTri, oOct, vib].forEach(o => { o.start(t0); o.stop(endT); activeNodes.push(o); });
+function playLead(notes, t0, gate, out, st) {
+  const ctx = audioCtx;
+  const amp = gainNode(ctx, 0);
+  const end = swell(amp.gain, t0, gate, st.attack, st.release, st.level, 1) + 0.05;
+  amp.connect(out);
+  const hp = filterNode(ctx, 'highpass', st.hp, 0, amp);
+  const lp = filterNode(ctx, 'lowpass', st.cutoff, qdB(st.q), hp);
+  const pulse = getPulseWave(ctx, st.pw);
+  notes.map(asPair).forEach(([name, vel]) => {
+    const f = noteFreq(name);
+    [-1, 1].forEach((side) => {
+      const p = panNode(ctx, side * st.width, lp);
+      const cents = st.center + (side * st.detune) / 2;
+      startOsc(ctx, 'sawtooth', f, cents, t0, end, gainNode(ctx, vel * (1 - st.pulseMix), p));
+      startOsc(ctx, pulse, f, cents + 1.5 * side, t0, end, gainNode(ctx, vel * st.pulseMix * 0.6, p));
+      startOsc(ctx, 'sawtooth', f * 2, cents, t0, end, gainNode(ctx, vel * st.octave, p));
     });
   });
 }
 
-// ============================================================================
-// 4. PHRASE SEQUENCERS & TRANSPORT
-// ============================================================================
-function stopAllAudio() {
-  activeTimerIds.forEach(id => clearTimeout(id));
-  activeTimerIds = [];
-  activeNodes.forEach(n => { try { n.stop(); } catch (e) {} });
-  activeNodes = [];
-  activePlayBuses.forEach(g => {
-    try {
-      if (audioCtx) {
-        g.gain.cancelScheduledValues(audioCtx.currentTime);
-        g.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.015);
-      }
-      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 90);
-    } catch (e) {}
+function playArp(notes, t0, gate, out, st) {
+  const ctx = audioCtx;
+  notes.map(asPair).forEach(([name, vel]) => {
+    const f = noteFreq(name);
+    const amp = gainNode(ctx, 0, out);
+    const end = t0 + gate + st.release * 7;
+    amp.gain.setValueAtTime(st.level * vel * st.start, t0);
+    amp.gain.linearRampToValueAtTime(st.level * vel, t0 + Math.min(st.attack, gate - 0.005));
+    amp.gain.setTargetAtTime(0, t0 + gate, st.release);
+    const lp = filterNode(ctx, 'lowpass', st.cutoff, qdB(st.q), amp);
+    const wave = getPulseWave(ctx, st.pw);
+    [-1, 1].forEach((side) => startOsc(ctx, wave, f, (side * st.detune) / 2, t0, end, gainNode(ctx, 0.5, panNode(ctx, side * st.width, lp))));
   });
+}
+
+function playOutro(notes, t0, gate, out, st) {
+  const ctx = audioCtx;
+  notes.map(asPair).forEach(([name, vel]) => {
+    const f = noteFreq(name);
+    const amp = gainNode(ctx, 0, out);
+    const end = swell(amp.gain, t0, gate, st.attack, st.release, st.level * vel, st.attackPow) + 0.05;
+    const hp = filterNode(ctx, 'highpass', st.hp, 0, amp);
+    const lp = filterNode(ctx, 'lowpass', Math.min(16000, st.cutoff * Math.pow(f / 330, st.keyTrack)), qdB(st.q), hp);
+    startOsc(ctx, 'sawtooth', f, st.center, t0, end, gainNode(ctx, 1 - st.triMix, lp));
+    startOsc(ctx, 'triangle', f, st.center + st.detune, t0, end, gainNode(ctx, st.triMix, lp));
+  });
+}
+
+// ============================================================================
+// 4. RIGS (voice + effects) AND TRANSCRIBED PHRASES
+// Event: [start in 16ths, notes, length in 16ths]
+// ============================================================================
+const RIGS = {
+  'synth-1': {
+    play: playPad,
+    fx: (ctx, dest) => dest,
+  },
+  'synth-2': {
+    play: playBass,
+    fx: (ctx, dest, st, stopAt) => createChorus(ctx, dest, { rate: 0.55, depthMs: 2.0, baseMs: 9, mix: st.chorus, hp: 300 }, stopAt),
+  },
+  'synth-3': {
+    play: playLead,
+    fx: (ctx, dest, st, stopAt, tStart, beats) => {
+      const pump = beats ? createPump(ctx, dest, tStart, beats, st.pump, st.recover) : dest;
+      const room = createReverb(ctx, pump, st.reverb);
+      return createEcho(ctx, room, { time: BEAT * 0.75, feedback: 0.35, mix: st.delayMix, lp: 3500, spread: 0.7 });
+    },
+  },
+  'synth-4': {
+    play: playArp,
+    fx: (ctx, dest, st) => createEcho(ctx, createReverb(ctx, dest, st.reverb), { time: BEAT * 0.75, feedback: st.feedback, mix: st.delayMix, lp: st.echoLp, spread: st.spread }),
+  },
+  'synth-5': {
+    play: playOutro,
+    fx: (ctx, dest, st, stopAt) => createReverb(ctx, createChorus(ctx, dest, { rate: 0.5, depthMs: st.chorusDepth, baseMs: 11, mix: st.chorus, hp: 200 }, stopAt), st.reverb),
+  },
+};
+
+const BASS_RHYTHM = [[0, 0, 2.3], [3, 1, 1.7], [6, 0, 2.6], [12, 0, 1.8], [14, 0, 1.8], [16, 0, 2.3], [19, 1, 1.7], [22, 0, 1.8], [24, 0, 2.6]];
+const bassBars = (offset, low, high) => BASS_RHYTHM.map(([s, oct, len]) => [offset + s, [oct ? high : low], len]);
+
+const LEAD_A = [[0, [['B4', 1], ['E5', 0.7]], 11.8], [12, [['C#5', 1], ['E5', 0.4]], 1.9], [14, [['E5', 1], ['B4', 0.6]], 1.9]];
+const leadBars = (offset, steps) => [
+  ...LEAD_A.map(([s, n, l]) => [offset + s, n, l]),
+  [offset + 16, [['G#4', 1], ['B4', 0.7]], 11.8],
+  ...steps.map(([s, n, l]) => [offset + 16 + s, n, l]),
+];
+
+// One pass of the outro: the voices enter one by one, low to high.
+const OUTRO_NOTES = [
+  [0, 'E2', 7, 1.0], [0.5, 'F#4', 5, 0.8], [1.6, 'E3', 9, 0.8], [2.2, 'D#4', 5, 0.8], [3.7, 'G#3', 10, 0.8], [4.8, 'B3', 5, 0.6],
+  [6.2, 'F#5', 5, 0.6], [7.4, 'E4', 8, 0.8], [8.8, 'D#5', 5, 0.6], [10, 'G#4', 6, 0.7], [11, 'B4', 5, 0.7], [13.7, 'E5', 6, 0.7],
+  [15.8, 'A2', 6, 1.0], [15.8, 'G#5', 6, 0.7], [16.8, 'B4', 6, 0.7], [17.9, 'A3', 8, 0.8], [19.7, 'C#4', 9, 0.8], [20.8, 'E4', 9, 0.8],
+  [22.4, 'B5', 7, 0.6], [23.9, 'A4', 9, 0.7], [25.8, 'C#5', 5, 0.7], [27, 'E5', 7, 0.7], [28.6, 'A5', 8, 0.7], [31.6, 'C#6', 5, 0.7],
+];
+
+const PHRASES = {
+  'synth-1': {
+    bars: 4,
+    events: [
+      [0.4, [['E2', 1, 'sub'], ['E3', 0.9], ['G#3', 0.9], ['B3', 0.9], ['D#4', 0.9], ['F#4', 1]], 31.6],
+      [32.2, [['A1', 1, 'sub'], ['A2', 0.4], ['A3', 0.9], ['C#4', 0.9], ['E4', 0.9], ['G#4', 1], ['B4', 1]], 31.8],
+    ],
+  },
+  'synth-2': { bars: 4, events: [...bassBars(0, 'E1', 'E2'), ...bassBars(32, 'A1', 'A2')] },
+  'synth-3': {
+    bars: 4,
+    pump: true,
+    events: [
+      ...leadBars(0, [[12, [['F#4', 1], ['G#4', 0.5]], 0.9], [13, [['B4', 0.9], ['F#4', 0.6]], 0.9], [14, [['C#5', 1], ['B4', 0.6]], 1.9]]),
+      ...leadBars(32, [[12, [['F#4', 1]], 0.9], [13, [['F#4', 1], ['G#4', 0.7]], 0.9], [14, [['C#5', 1], ['F#4', 0.7]], 1.9]]),
+    ],
+  },
+  'synth-4': {
+    bars: 2,
+    events: ['E4', 'C#4', 'G#4', 'E5', 'B4', 'E4', 'E5', 'C#5', 'G#5', 'A4', 'B5', 'E5', 'E6', 'C#6', 'G#6', 'A5'].map((n, i) => [i * 2, [n], 1.85]),
+  },
+  'synth-5': { bars: 4, events: OUTRO_NOTES.map(([s, n, len, v]) => [s * 2, [[n, v]], len * 2]) },
+};
+
+function schedulePhrase(synthId, phrase, dest, start, tail) {
+  const ctx = audioCtx, rig = RIGS[synthId], st = synthState[synthId];
+  const input = rig.fx(ctx, dest, st, start + phrase.bars * BAR + tail, start, phrase.pump ? phrase.bars * 4 + 2 : 0);
+  phrase.events.forEach(([s, notes, len]) => rig.play(notes, start + s * S16, len * S16, input, st));
+}
+
+function stopAllAudio() {
+  activeTimerIds.forEach((id) => clearTimeout(id));
+  activeTimerIds = [];
+  const buses = activePlayBuses, nodes = activeNodes;
   activePlayBuses = [];
-  const orig = document.getElementById('origAudio');
-  orig.pause();
+  activeNodes = [];
+  if (audioCtx) buses.forEach((b) => b.gain.setTargetAtTime(0, audioCtx.currentTime, 0.012));
+  // let the fade finish before cutting the oscillators, so stopping never clicks
+  setTimeout(() => {
+    nodes.forEach((n) => { try { n.stop(); } catch (e) { /* already stopped */ } });
+    buses.forEach((b) => b.disconnect());
+  }, 90);
+  document.getElementById('origAudio').pause();
   if (currentPlayingBtn) {
     currentPlayingBtn.classList.remove('playing');
-    currentPlayingBtn.textContent = currentPlayingBtn.dataset.idleText || currentPlayingBtn.textContent;
+    currentPlayingBtn.textContent = currentPlayingBtn.dataset.idleText;
     currentPlayingBtn = null;
   }
 }
 
 function makePlayBus(dest) {
-  const ctx = ensureAudio();
-  const bus = ctx.createGain();
-  bus.gain.value = 1.0;
-  bus.connect(dest);
+  const bus = gainNode(ensureAudio(), 1, dest);
   activePlayBuses.push(bus);
   return bus;
 }
 
-function playDemoPhrase(synthId, btn) {
+// Toggles a transport button. Returns false when the click only stopped playback.
+function takeTransport(btn, label) {
   const wasSame = currentPlayingBtn === btn;
   stopAllAudio();
-  if (wasSame) return;
-
-  const ctx = ensureAudio();
-  const dest = makePlayBus(getAnalyser(synthId));
-  const now = ctx.currentTime + 0.04;
+  if (wasSame) return false;
   btn.classList.add('playing');
-  btn.textContent = '■ Stop Demo';
+  btn.textContent = label;
   currentPlayingBtn = btn;
-
-  let dur = 8.4;
-  if (synthId === 'synth-1') {
-    dur = 4 * BAR + 0.6;
-    const ms = createMSWidthSplit(ctx, dest, 150, synthState['synth-1'].sideGain, 0.90);
-    playSynth1Chord([['E2',1.65],['E3',0.85],['G#3',0.90],['B3',0.82],['D#4',0.92],['F#4',1.05]], now + 0.05, 2*BAR - 0.22, ms.input);
-    playSynth1Chord([['A2',1.45],['A3',0.90],['C#4',0.90],['E4',0.92],['G#4',1.08],['B4',1.08]], now + 2*BAR + 0.05, 2*BAR - 0.22, ms.input);
-  } else if (synthId === 'synth-2') {
-    dur = 4 * BAR + 0.35;
-    const ms = createMSWidthSplit(ctx, dest, 240, 1.55, 0.95);
-    const ch = createQuadratureChorus(ctx, ms.input, 0.55, 2.3, 11.0, 0.52, 260, now + dur + 0.2);
-    const events = [
-      [0,'E2',2.2],[3,'E2',2.2],[6,'E2',1.8],[11,'E2',0.9],[12,'E1',4.4],
-      [16,'E1',1.8],[19,'E3',1.4],[21,'E2',2.2],[24,'E2',7.2],
-      [32,'A2',2.2],[35,'A2',2.2],[38,'A2',1.8],[43,'A1',0.9],[44,'A1',4.4],
-      [48,'A1',1.8],[51,'A3',1.4],[54,'A1',1.8],[56,'A2',1.4],[58,'A1',5.5]
-    ];
-    events.forEach(([st, nn, d]) => playSynth2Note(nn, now + st * S16, d * S16, ch.input));
-  } else if (synthId === 'synth-3') {
-    dur = 4 * BAR + 0.85;
-    const st3 = synthState['synth-3'];
-    const pumpBus = createSidechainPumpBus(ctx, dest, now, 17, st3.pump);
-    const del = createStereoDelay(ctx, pumpBus, BEAT * 0.75, 0.30, st3.delayMix, 3600);
-    const phaser = createAnalogPhaser6Stage(ctx, del.input, st3.phaserRate, 360, 2800, st3.phaserMix, now + dur + 0.2);
-    const events = [
-      [0,  [['B4',1.0],['E5',0.55]], 11.8], [12, [['C#5',1.0]], 2.0], [14, [['E5',0.85],['B4',0.6]], 2.0],
-      [16, [['G#4',1.0],['B4',0.50]], 11.8], [28, [['F#4',0.95]], 1.2], [29, [['B4',1.0]], 1.2], [30, [['C#5',1.0]], 2.0],
-      [32, [['B4',1.0],['E5',0.55]], 11.8], [44, [['C#5',1.0]], 2.0], [46, [['E5',0.85],['B4',0.6]], 2.0],
-      [48, [['G#4',1.0],['B4',0.50]], 11.8], [60, [['F#4',0.95]], 1.2], [61, [['G#4',0.95]], 1.2], [62, [['C#5',1.0]], 2.0]
-    ];
-    events.forEach(([st, ns, d]) => playSynth3Notes(ns, now + st * S16, d * S16, phaser.input));
-  } else if (synthId === 'synth-4') {
-    dur = 2 * BAR + 1.0;
-    const del = createStereoDelay(ctx, dest, BEAT * 0.5, 0.28, synthState['synth-4'].delayMix, 3600);
-    const ch = createQuadratureChorus(ctx, del.input, 0.45, 1.5, 10.5, synthState['synth-4'].chorus, 200, now + dur + 0.2);
-    const seq = [
-      [0,'E4'],[2,'C#4'],[4,'G#4'],[6,'E5'],[8,'B4'],[10,'E4'],[12,'E5'],[14,'C#5'],
-      [16,'G#5'],[18,'A4'],[20,'B5'],[22,'E5'],[24,'E6'],[26,'C#6'],[28,'G#6'],[30,'A5']
-    ];
-    seq.forEach(([st, nn]) => playSynth4Note(nn, now + st * S16, 1.95 * S16, ch.input));
-  } else if (synthId === 'synth-5') {
-    dur = 4 * BAR + 1.1;
-    const ch = createQuadratureChorus(ctx, dest, 0.52, 2.3, 12.0, synthState['synth-5'].chorus, 200, now + dur + 0.2);
-    playSynth5Chord([['E3',0.55],['G#3',0.75],['B3',0.55],['E4',1.0],['G#4',0.90],['D#5',0.95],['F#5',0.90],['B5',0.75],['E6',0.60]], now, 2*BAR - 0.04, ch.input);
-    playSynth5Chord([['A3',0.55],['C#4',0.85],['E4',0.95],['A4',0.85],['C#5',0.90],['G#5',0.90],['B5',0.80],['E6',0.65]], now + 2*BAR, 2*BAR - 0.04, ch.input);
-  }
-
-  activeTimerIds.push(setTimeout(() => {
-    if (currentPlayingBtn === btn) stopAllAudio();
-  }, dur * 1000));
+  return true;
 }
 
-function playLayeredMix(btn) {
-  const wasSame = currentPlayingBtn === btn;
-  stopAllAudio();
-  if (wasSame) return;
-
-  const ctx = ensureAudio();
-  const dest1 = makePlayBus(getAnalyser('synth-1'));
-  const dest2 = makePlayBus(getAnalyser('synth-2'));
-  const now = ctx.currentTime + 0.04;
-  btn.classList.add('playing');
-  btn.textContent = '■ Stop Pad + Bass Mix';
-  currentPlayingBtn = btn;
-
-  const dur = 4 * BAR + 0.6;
-  const ms1 = createMSWidthSplit(ctx, dest1, 150, synthState['synth-1'].sideGain, 0.90);
-  const padGain = ctx.createGain(); padGain.gain.value = 0.62;
-  padGain.connect(ms1.input);
-  playSynth1Chord([['E2',1.2],['E3',0.85],['G#3',0.90],['B3',0.82],['D#4',0.92],['F#4',1.05]], now + 0.05, 2*BAR - 0.22, padGain);
-  playSynth1Chord([['A2',1.0],['A3',0.90],['C#4',0.90],['E4',0.92],['G#4',1.08],['B4',1.08]], now + 2*BAR + 0.05, 2*BAR - 0.22, padGain);
-
-  const ms2 = createMSWidthSplit(ctx, dest2, 240, 1.55, 0.95);
-  const ch2 = createQuadratureChorus(ctx, ms2.input, 0.55, 2.3, 11.0, 0.52, 260, now + dur + 0.2);
-  const bassEvents = [
-    [0,'E2',2.2],[3,'E2',2.2],[6,'E2',1.8],[11,'E2',0.9],[12,'E1',4.4],
-    [16,'E1',1.8],[19,'E3',1.4],[21,'E2',2.2],[24,'E2',7.2],
-    [32,'A2',2.2],[35,'A2',2.2],[38,'A2',1.8],[43,'A1',0.9],[44,'A1',4.4],
-    [48,'A1',1.8],[51,'A3',1.4],[54,'A1',1.8],[56,'A2',1.4],[58,'A1',5.5]
-  ];
-  bassEvents.forEach(([st, nn, d]) => playSynth2Note(nn, now + st * S16, d * S16, ch2.input));
-
-  activeTimerIds.push(setTimeout(() => {
-    if (currentPlayingBtn === btn) stopAllAudio();
-  }, dur * 1000));
+function stopAfter(seconds, btn) {
+  activeTimerIds.push(setTimeout(() => { if (currentPlayingBtn === btn) stopAllAudio(); }, seconds * 1000));
 }
+
+const TAIL = { 'synth-1': 0.4, 'synth-2': 0.4, 'synth-3': 1.2, 'synth-4': 1.6, 'synth-5': 3.5 };
+
+function playParts(ids, btn, label) {
+  if (!takeTransport(btn, label)) return;
+  const ctx = ensureAudio(), start = ctx.currentTime + 0.05;
+  let dur = 0;
+  ids.forEach((id) => {
+    schedulePhrase(id, PHRASES[id], makePlayBus(getAnalyser(id)), start, TAIL[id]);
+    dur = Math.max(dur, PHRASES[id].bars * BAR + TAIL[id]);
+  });
+  stopAfter(dur, btn);
+}
+
+const playDemoPhrase = (synthId, btn) => playParts([synthId], btn, '■ Stop demo');
+const playLayeredMix = (btn) => playParts(['synth-1', 'synth-2'], btn, '■ Stop pad + bass');
 
 function playOriginalClip(clip, synthId, btn) {
-  const wasSame = currentPlayingBtn === btn;
-  stopAllAudio();
-  if (wasSame) return;
-
+  if (!takeTransport(btn, '■ Stop original')) return;
   const orig = document.getElementById('origAudio');
-  const warnEl = document.getElementById('warn-' + synthId);
-  btn.classList.add('playing');
-  btn.textContent = '■ Stop Original';
-  currentPlayingBtn = btn;
-
+  const warn = document.getElementById('warn-' + synthId);
+  orig.volume = LISTEN_GAIN;
   orig.currentTime = clip.start;
-  const p = orig.play();
-  if (p && p.catch) {
-    p.catch(() => {
-      if (warnEl) warnEl.style.display = 'block';
-      stopAllAudio();
-    });
-  }
-  const durMs = (clip.end - clip.start) * 1000;
-  activeTimerIds.push(setTimeout(() => {
-    if (currentPlayingBtn === btn) stopAllAudio();
-  }, durMs));
+  orig.play().then(() => {
+    if (warn) warn.style.display = 'none';
+  }).catch((err) => {
+    if (err.name === 'AbortError') return; // the user pressed stop
+    if (warn) warn.style.display = 'block';
+    stopAllAudio();
+  });
+  stopAfter(clip.end - clip.start, btn);
 }
 
+const LIVE_GATE = { 'synth-1': 2.6, 'synth-2': 0.35, 'synth-3': 1.35, 'synth-4': 0.24, 'synth-5': 1.6 };
+
 function playLiveTrigger(synthId, notes) {
-  const ctx = ensureAudio();
-  const dest = makePlayBus(getAnalyser(synthId));
-  const now = ctx.currentTime + 0.01;
-  if (synthId === 'synth-1') {
-    const ms = createMSWidthSplit(ctx, dest, 150, synthState['synth-1'].sideGain, 0.90);
-    playSynth1Chord(notes, now, 2.2, ms.input);
-  } else if (synthId === 'synth-2') {
-    const ms = createMSWidthSplit(ctx, dest, 240, 1.55, 0.95);
-    const ch = createQuadratureChorus(ctx, ms.input, 0.55, 2.3, 11.0, 0.52, 260, now + 1.0);
-    playSynth2Note(notes[0], now, 0.45, ch.input);
-  } else if (synthId === 'synth-3') {
-    const st3 = synthState['synth-3'];
-    const phaser = createAnalogPhaser6Stage(ctx, dest, st3.phaserRate, 360, 2800, st3.phaserMix, now + 2.2);
-    playSynth3Notes(notes, now, 1.35, phaser.input);
-  } else if (synthId === 'synth-4') {
-    const ch = createQuadratureChorus(ctx, dest, 0.45, 1.5, 10.5, synthState['synth-4'].chorus, 200, now + 1.1);
-    playSynth4Note(notes[0], now, 0.38, ch.input);
-  } else if (synthId === 'synth-5') {
-    const ch = createQuadratureChorus(ctx, dest, 0.52, 2.3, 12.0, synthState['synth-5'].chorus, 200, now + 3.2);
-    playSynth5Chord(notes, now, 1.6, ch.input);
-  }
+  const ctx = ensureAudio(), rig = RIGS[synthId], st = synthState[synthId];
+  const start = ctx.currentTime + 0.01, gate = LIVE_GATE[synthId];
+  const input = rig.fx(ctx, makePlayBus(getAnalyser(synthId)), st, start + gate + 6, start, 0);
+  rig.play(notes, start, gate, input, st);
 }
 
 // ============================================================================
@@ -1917,16 +1696,17 @@ function formatSliderVal(s, v) {
   if (s.unit === '%') return Math.round(v * 100) + '%';
   if (s.unit === 's') return Math.round(v * 1000) + ' ms';
   if (s.unit === 'Hz') return (s.step < 1 ? Number(v).toFixed(1) : Math.round(v)) + ' Hz';
-  if (s.unit === '¢') return '±' + Number(v).toFixed(1) + '¢';
+  if (s.unit === '¢') return Number(v).toFixed(1) + '¢';
   if (s.unit === '×') return Number(v).toFixed(2) + '×';
   return Number(v).toFixed(2);
 }
 
 function renderAllCards() {
   const container = document.getElementById('synthContainer');
+  SYNTHS.forEach((s) => s.sliders.forEach((sl) => { sl.val = PATCH[s.id][sl.key]; }));
   SYNTHS.forEach((s) => {
     synthState[s.id] = {};
-    s.sliders.forEach(sl => { synthState[s.id][sl.key] = sl.val; });
+    Object.assign(synthState[s.id], PATCH[s.id]);
 
     const card = document.createElement('article');
     card.className = 'synth-card';
@@ -1934,7 +1714,7 @@ function renderAllCards() {
 
     const fxTrainHTML = s.op1f.fxTrain ? `
       <div class="fx-train-box">
-        <div class="fx-train-head"><span>🚂 Recommended FX Train Signal Chain</span><span>Open Field</span></div>
+        <div class="fx-train-head"><span>With Open Field packs</span><span>fx train</span></div>
         <div class="wagon-chain">
           ${s.op1f.fxTrain.wagons.map((w, i) => `<span class="wagon">${w}</span>${i < s.op1f.fxTrain.wagons.length - 1 ? '<span style="color:#6f7887">→</span>' : ''}`).join('')}
         </div>
@@ -1965,19 +1745,19 @@ function renderAllCards() {
         <div class="studio-top">
           <div>
             <div class="transport-row">
-              <button class="btn-play btn-synth" id="play-syn-${s.id}" data-idle-text="▶ Play Generic Synth Demo">▶ Play Generic Synth Demo</button>
+              <button class="btn-play btn-synth" id="play-syn-${s.id}" data-idle-text="▶ Play demo">▶ Play demo</button>
               <button class="btn-play btn-orig" id="play-orig-${s.id}" data-idle-text="🎧 Original: ${s.origClip.label}">🎧 Original: ${s.origClip.label}</button>
               ${orig2BtnHTML}
               ${s.chords.map((c, idx) => `<button class="btn-play btn-chord" data-chord-idx="${idx}">🎹 ${c.label}</button>`).join('')}
             </div>
-            <div class="audio-warn" id="warn-${s.id}">Could not play <code>home_sunshower.wav</code> — make sure it is in the same folder as this HTML file.</div>
+            <div class="audio-warn" id="warn-${s.id}">The original isn’t loaded. Use <strong>Choose the song file</strong> at the top of the page.</div>
             <div class="keyboard-row">
-              <span class="kb-label">Play Live:</span>
+              <span class="kb-label">Play:</span>
               <div class="kb-slot" id="kb-${s.id}"></div>
             </div>
           </div>
           <div class="scope-wrap">
-            <span class="scope-label">Live Waveform + Spectrum</span>
+            <span class="scope-label">Waveform + spectrum</span>
             <canvas id="canvas-${s.id}" width="260" height="64"></canvas>
           </div>
         </div>
@@ -1986,7 +1766,7 @@ function renderAllCards() {
 
       <div class="card-body">
         <div class="col-general">
-          <h3 class="section-kicker">Part 1 · General Synthesizer Architecture</h3>
+          <h3 class="section-kicker">The sound</h3>
           <div class="signal-flow">
             ${s.signalFlow.map((node, i) => `<span class="sf-node">${node}</span>${i < s.signalFlow.length - 1 ? '<span class="sf-arrow">→</span>' : ''}`).join('')}
           </div>
@@ -1997,13 +1777,13 @@ function renderAllCards() {
           </table>
           <div class="insight-box">${s.insight}</div>
           <div class="notes-box">
-            <div class="nb-title">Transcribed Notes &amp; Voicings (E Major · -49¢)</div>
+            <div class="nb-title">Notes</div>
             <pre style="margin:0;white-space:pre-wrap;font-family:inherit">${s.notesText}</pre>
           </div>
         </div>
 
         <div class="col-op1f">
-          <h3 class="section-kicker">Part 2 · OP-1 Field + FX Train Recipe</h3>
+          <h3 class="section-kicker">On the OP-1 Field</h3>
           <div class="op1f-page">
             <div class="op1f-page-head">
               <span><span class="op1f-keycap">T1</span> ${s.op1f.pageTitle}</span>
@@ -2023,7 +1803,7 @@ function renderAllCards() {
           <div class="op1f-page" style="background:#16191e">
             <div class="op1f-page-head">
               <span><span class="op1f-keycap">${s.op1f.secKey}</span> ${s.op1f.secTitle}</span>
-              <span style="color:#9ba5b5">Secondary Page</span>
+              
             </div>
             <div class="knobs-4">
               ${s.op1f.envKnobs.map(k => `
@@ -2132,13 +1912,35 @@ function drawScopes() {
 // 7. GLOBAL CONTROLS INIT
 // ============================================================================
 renderAllCards();
+
+// The song isn't bundled. Use it from this folder if it's there, otherwise let the user pick it.
+(function initOriginal() {
+  const audio = document.getElementById('origAudio'), msg = document.getElementById('origMsg');
+  const pick = document.getElementById('origPickBtn'), file = document.getElementById('origFile');
+  const ready = () => {
+    msg.textContent = 'Original loaded. The original and demo buttons play at matched levels.';
+    pick.hidden = true;
+    document.querySelectorAll('.audio-warn').forEach((w) => { w.style.display = 'none'; });
+  };
+  const missing = () => {
+    msg.innerHTML = 'To compare with the record, choose <code>home_sunshower.wav</code>, or put it next to this page.';
+    pick.hidden = false;
+  };
+  audio.addEventListener('loadedmetadata', ready);
+  audio.addEventListener('error', missing);
+  if (audio.readyState >= 1) ready(); else if (audio.error) missing();
+  pick.addEventListener('click', () => file.click());
+  file.addEventListener('change', () => {
+    if (file.files[0]) { stopAllAudio(); audio.src = URL.createObjectURL(file.files[0]); }
+  });
+})();
 requestAnimationFrame(drawScopes);
 
 document.getElementById('stopAllBtn').addEventListener('click', stopAllAudio);
 document.getElementById('playMixBtn').addEventListener('click', (e) => playLayeredMix(e.currentTarget));
 
 document.getElementById('tuneOrigBtn').addEventListener('click', () => {
-  tuningCents = -49;
+  tuningCents = SONG_CENTS;
   document.getElementById('tuneOrigBtn').classList.add('active');
   document.getElementById('tuneStdBtn').classList.remove('active');
 });
